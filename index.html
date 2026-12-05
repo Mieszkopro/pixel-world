@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXEL WORLD</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10131c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+header { padding: 25px; }
+h1 { color: #55e69b; font-size: 38px; }
+p { color: #aaa; }
+main { padding: 15px; }
+canvas {
+  width: min(90vw, 650px);
+  height: min(90vw, 650px);
+  background: #222a36;
+  border: 2px solid #55e69b;
+  border-radius: 8px;
+  touch-action: none;
+}
+button {
+  background: #55e69b;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+#info { color: #55e69b; }
+</style>
+</head>
+<body>
+<header>
+<h1>PIXEL WORLD</h1>
+<p>Jedna plansza. Miliony pikseli. Twoje miejsce!</p>
+</header>
+<main>
+<h3>Wspólna plansza 2000 × 2000</h3>
+<canvas id="board" width="600" height="600"></canvas>
+<p id="info">Wybierz obszar na planszy.</p>
+<p>Maksymalny obszar: 10 × 10 pikseli</p>
+<button onclick="resetSelection()">Wyczyść wybór</button>
+</main>
+<script>
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+const info = document.getElementById("info");
+const size = 2000;
+const cell = 600 / size;
+let start = null;
+let end = null;
+
+function draw() {
+  ctx.clearRect(0,0,600,600);
+  ctx.strokeStyle = "#354052";
+  ctx.lineWidth = 0.5;
+  for(let i=0;i<=600;i+=15) {
+    ctx.beginPath();
+    ctx.moveTo(i,0);
+    ctx.lineTo(i,600);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0,i);
+    ctx.lineTo(600,i);
+    ctx.stroke();
+  }
+  if(start && end) {
+    const x = Math.min(start.x,end.x);
+    const y = Math.min(start.y,end.y);
+    const w = Math.min(10,Math.abs(end.x-start.x)+1);
+    const h = Math.min(10,Math.abs(end.y-start.y)+1);
+    ctx.fillStyle = "rgba(85,230,155,0.5)";
+    ctx.fillRect(x*cell,y*cell,w*cell,h*cell);
+    ctx.strokeStyle = "#55e69b";
+    ctx.strokeRect(x*cell,y*cell,w*cell,h*cell);
+    info.textContent = `Wybrano ${w} × ${h} pikseli`;
+  }
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  const r=canvas.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)/r.width*size);
+  const y=Math.floor((e.clientY-r.top)/r.height*size);
+  start={x,y};
+  end={x,y};
+  canvas.setPointerCapture(e.pointerId);
+  draw();
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!start || !canvas.hasPointerCapture(e.pointerId)) return;
+  const r=canvas.getBoundingClientRect();
+  end={
+    x:Math.max(start.x,Math.min(start.x+9,
+      Math.floor((e.clientX-r.left)/r.width*size))),
+    y:Math.max(start.y,Math.min(start.y+9,
+      Math.floor((e.clientY-r.top)/r.height*size)))
+  };
+  draw();
+});
+canvas.addEventListener("pointerup",()=>{});
+function resetSelection() {
+  start=null;
+  end=null;
+  info.textContent="Wybierz obszar na planszy.";
+  draw();
+}
+draw();
+</script>
+</body>
+</html>
