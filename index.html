@@ -3,39 +3,20 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIXEL WORLD</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #10131c;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-header { padding: 25px; }
-h1 { color: #55e69b; font-size: 38px; }
-p { color: #aaa; }
-main { padding: 15px; }
-canvas {
-  width: min(90vw, 650px);
-  height: min(90vw, 650px);
-  background: #222a36;
-  border: 2px solid #55e69b;
-  border-radius: 8px;
-  touch-action: none;
-}
-button {
-  background: #55e69b;
-  border: 0;
-  border-radius: 8px;
-  padding: 12px 20px;
-  margin: 8px;
-  cursor: pointer;
-  font-weight: bold;
-}
-#info { color: #55e69b; }
+*{box-sizing:border-box}
+body{margin:0;background:#10131c;color:white;font-family:Arial;text-align:center}
+header{padding:20px}
+h1{color:#55e69b;font-size:38px}
+.panel{max-width:400px;margin:20px auto;padding:20px;background:#202938;border-radius:12px}
+input{display:block;width:100%;padding:13px;margin:10px 0;border-radius:7px;border:0}
+button{background:#55e69b;border:0;padding:12px 18px;margin:6px;border-radius:7px;cursor:pointer;font-weight:bold}
+#status{color:#55e69b}
+canvas{width:min(90vw,650px);height:min(90vw,650px);background:#222a36;border:2px solid #55e69b;touch-action:none}
+.hidden{display:none}
 </style>
 </head>
 <body>
@@ -43,75 +24,148 @@ button {
 <h1>PIXEL WORLD</h1>
 <p>Jedna plansza. Miliony pikseli. Twoje miejsce!</p>
 </header>
+
+<div class="panel" id="auth">
+<h2>Twoje konto</h2>
+<input id="email" type="email" placeholder="Twój email">
+<input id="password" type="password" placeholder="Hasło (minimum 6 znaków)">
+<button onclick="register()">Zarejestruj się</button>
+<button onclick="login()">Zaloguj się</button>
+<p id="status"></p>
+</div>
+
+<div id="account" class="hidden">
+<p id="welcome"></p>
+<button onclick="logout()">Wyloguj się</button>
+</div>
+
 <main>
-<h3>Wspólna plansza 2000 × 2000</h3>
+<h2>Plansza 2000 × 2000</h2>
 <canvas id="board" width="600" height="600"></canvas>
-<p id="info">Wybierz obszar na planszy.</p>
+<p id="info">Zaloguj się, aby przygotować wybór obszaru.</p>
 <p>Maksymalny obszar: 10 × 10 pikseli</p>
 <button onclick="resetSelection()">Wyczyść wybór</button>
 </main>
-<script>
-const canvas = document.getElementById("board");
-const ctx = canvas.getContext("2d");
-const info = document.getElementById("info");
-const size = 2000;
-const cell = 600 / size;
-let start = null;
-let end = null;
 
-function draw() {
-  ctx.clearRect(0,0,600,600);
-  ctx.strokeStyle = "#354052";
-  ctx.lineWidth = 0.5;
-  for(let i=0;i<=600;i+=15) {
-    ctx.beginPath();
-    ctx.moveTo(i,0);
-    ctx.lineTo(i,600);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0,i);
-    ctx.lineTo(600,i);
-    ctx.stroke();
+<script>
+const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_SXw40GL7ZqeB-Phd7-WALQ_hEB5w9Pu";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const authBox = document.getElementById("auth");
+const accountBox = document.getElementById("account");
+const statusText = document.getElementById("status");
+const welcome = document.getElementById("welcome");
+const info = document.getElementById("info");
+
+async function register(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  if(!email || password.length<6){
+    statusText.textContent="Wpisz email i hasło (minimum 6 znaków).";
+    return;
   }
-  if(start && end) {
-    const x = Math.min(start.x,end.x);
-    const y = Math.min(start.y,end.y);
-    const w = Math.min(10,Math.abs(end.x-start.x)+1);
-    const h = Math.min(10,Math.abs(end.y-start.y)+1);
-    ctx.fillStyle = "rgba(85,230,155,0.5)";
-    ctx.fillRect(x*cell,y*cell,w*cell,h*cell);
-    ctx.strokeStyle = "#55e69b";
-    ctx.strokeRect(x*cell,y*cell,w*cell,h*cell);
-    info.textContent = `Wybrano ${w} × ${h} pikseli`;
+  statusText.textContent="Tworzenie konta...";
+  const {data,error}=await client.auth.signUp({email,password});
+  if(error){
+    statusText.textContent=error.message;
+    return;
+  }
+  statusText.textContent=data.session
+    ? "Konto utworzone! Możesz korzystać ze strony."
+    : "Konto utworzone! Sprawdź email i potwierdź rejestrację.";
+}
+
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  statusText.textContent="Logowanie...";
+  const {error}=await client.auth.signInWithPassword({email,password});
+  statusText.textContent=error ? error.message : "Zalogowano!";
+}
+
+async function logout(){
+  await client.auth.signOut();
+}
+
+function showUser(user){
+  authBox.classList.add("hidden");
+  accountBox.classList.remove("hidden");
+  welcome.textContent="Zalogowano jako: "+user.email;
+  info.textContent="Wybierz obszar na planszy.";
+}
+
+function showGuest(){
+  authBox.classList.remove("hidden");
+  accountBox.classList.add("hidden");
+  info.textContent="Zaloguj się, aby przygotować wybór obszaru.";
+}
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(session?.user) showUser(session.user);
+  else showGuest();
+});
+
+client.auth.getSession().then(({data})=>{
+  if(data.session) showUser(data.session.user);
+  else showGuest();
+});
+
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+const size=2000;
+let start=null;
+let end=null;
+
+function draw(){
+  ctx.clearRect(0,0,600,600);
+  ctx.strokeStyle="#354052";
+  ctx.lineWidth=.5;
+  for(let i=0;i<=600;i+=15){
+    ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(600,i);ctx.stroke();
+  }
+  if(start && end){
+    const x=Math.min(start.x,end.x);
+    const y=Math.min(start.y,end.y);
+    const w=Math.min(10,Math.abs(end.x-start.x)+1);
+    const h=Math.min(10,Math.abs(end.y-start.y)+1);
+    ctx.fillStyle="rgba(85,230,155,.5)";
+    ctx.fillRect(x*600/size,y*600/size,w*600/size,h*600/size);
+    ctx.strokeStyle="#55e69b";
+    ctx.strokeRect(x*600/size,y*600/size,w*600/size,h*600/size);
+    info.textContent=`Wybrano ${w} × ${h} pikseli. To na razie tylko podgląd.`;
   }
 }
 
 canvas.addEventListener("pointerdown",e=>{
-  const r=canvas.getBoundingClientRect();
-  const x=Math.floor((e.clientX-r.left)/r.width*size);
-  const y=Math.floor((e.clientY-r.top)/r.height*size);
-  start={x,y};
-  end={x,y};
-  canvas.setPointerCapture(e.pointerId);
-  draw();
+  if(!start && !document.getElementById("account").classList.contains("hidden")){
+    const r=canvas.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)/r.width*size);
+    const y=Math.floor((e.clientY-r.top)/r.height*size);
+    start={x,y};end={x,y};
+    canvas.setPointerCapture(e.pointerId);
+    draw();
+  }
 });
+
 canvas.addEventListener("pointermove",e=>{
-  if(!start || !canvas.hasPointerCapture(e.pointerId)) return;
+  if(!start || !canvas.hasPointerCapture(e.pointerId))return;
   const r=canvas.getBoundingClientRect();
   end={
-    x:Math.max(start.x,Math.min(start.x+9,
-      Math.floor((e.clientX-r.left)/r.width*size))),
-    y:Math.max(start.y,Math.min(start.y+9,
-      Math.floor((e.clientY-r.top)/r.height*size)))
+    x:Math.max(start.x,Math.min(start.x+9,Math.floor((e.clientX-r.left)/r.width*size))),
+    y:Math.max(start.y,Math.min(start.y+9,Math.floor((e.clientY-r.top)/r.height*size)))
   };
   draw();
 });
-canvas.addEventListener("pointerup",()=>{});
-function resetSelection() {
-  start=null;
-  end=null;
+
+function resetSelection(){
+  start=null;end=null;draw();
   info.textContent="Wybierz obszar na planszy.";
-  draw();
 }
 draw();
 </script>
