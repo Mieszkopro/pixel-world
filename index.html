@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -8,778 +7,1288 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10131c;color:#f4f5f8;font-family:Arial,sans-serif}
-header{padding:16px;text-align:center;background:#191e2b;border-bottom:1px solid #30384b}
-header h1{margin:0;color:#7c9cff;letter-spacing:3px}
-header p{margin:6px 0 0;color:#aab3c5;font-size:13px}
-main{max-width:1100px;margin:auto;padding:16px}
-.panel{background:#191e2b;border:1px solid #30384b;border-radius:12px;padding:16px;margin-bottom:16px}
+:root{color-scheme:dark}
+body{margin:0;background:#0d1220;color:#f4f6fb;font-family:Inter,Arial,sans-serif}
+header{padding:22px 16px;text-align:center;background:linear-gradient(120deg,#171f35,#202b49);border-bottom:1px solid #35415d}
+header h1{margin:0;color:#91adff;letter-spacing:4px;font-size:clamp(25px,5vw,36px)}
+header p{margin:7px 0 0;color:#b5c1dc;font-size:13px}
+main{max-width:1180px;margin:auto;padding:16px}
+.panel{background:#171e2e;border:1px solid #303c56;border-radius:16px;padding:17px;margin-bottom:16px;box-shadow:0 10px 30px #0002}
 h2{font-size:19px;margin:0 0 12px}
-h3{font-size:16px;margin:12px 0 8px}
-input,button{font:inherit;border-radius:8px;padding:11px;border:1px solid #3b465e}
-input{background:#101522;color:white;max-width:100%}
-button{background:#5579ed;color:white;border:0;cursor:pointer;font-weight:bold}
-button:hover{filter:brightness(1.12)}
-button:disabled{opacity:.4;cursor:not-allowed}
-.secondary{background:#30394c}
-.danger{background:#a53d4b}
-.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+h3{font-size:16px;margin:10px 0}
+input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #3b4968}
+input{background:#0e1524;color:white;max-width:100%;min-width:0}
+button{background:#587cf2;color:white;border:0;cursor:pointer;font-weight:700;transition:.15s}
+button:hover{filter:brightness(1.13);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.secondary{background:#303d58}
+.danger{background:#a83d50}
+.success{background:#24866a}
+.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
 .auth-grid form{display:flex;flex-direction:column;gap:9px}
-small,.muted{color:#aab3c5}
-#authMessage,#pixelInfo{margin-top:12px;line-height:1.5;overflow-wrap:anywhere}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.tab{background:#30394c}
-.tab.active{background:#5579ed}
-.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
-.toolbar input[type=color]{width:48px;height:40px;padding:3px}
-#boardWrap{height:65vh;min-height:360px;max-height:750px;overflow:hidden;background:#e8e8e8;border-radius:10px;position:relative;touch-action:none}
+small,.muted{color:#aab7d0}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:11px 0}
+.toolbar input[type=color]{width:49px;height:42px;padding:3px}
+#boardWrap{height:66vh;min-height:360px;max-height:760px;overflow:hidden;background:#e8eaf0;border-radius:12px;position:relative;touch-action:none;border:1px solid #46536e}
 #board{display:block;width:100%;height:100%;cursor:crosshair}
-#boardHelp{font-size:12px;color:#aab3c5;line-height:1.5;margin-top:8px}
+#boardHelp{font-size:12px;color:#aab7d0;line-height:1.6;margin-top:8px}
 .hidden{display:none!important}
-.status{padding:10px;border-radius:8px;background:#252e42;margin-top:10px}
-#selectionInfo{color:#9db5ff;font-size:13px}
-@media(max-width:600px){main{padding:9px}.panel{padding:12px}#boardWrap{height:55vh}}
+.status{padding:11px;border-radius:9px;background:#222d43;margin-top:10px;line-height:1.5;overflow-wrap:anywhere}
+#selectionInfo{color:#a9bdff;font-size:13px;margin-top:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.tab{background:#303d58}
+.tab.active{background:#587cf2}
+#pixelInfo{min-height:44px}
+.admin-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.admin-table th,.admin-table td{text-align:left;padding:9px;border-bottom:1px solid #35415a}
+.admin-table button{padding:7px 9px;font-size:12px}
+.admin-scroll{overflow:auto}
+@media(max-width:600px){
+ main{padding:9px}
+ .panel{padding:12px}
+ #boardWrap{height:55vh}
+ .admin-table{font-size:12px}
+}
 </style>
 </head>
 <body>
+
 <header>
-  <h1>PIXEL WORLD</h1>
-  <p>Wspólna plansza. Jeden świat. Twoje piksele.</p>
+<h1>PIXEL WORLD</h1>
+<p>Wspólna plansza. Jeden świat. Twoje piksele.</p>
 </header>
 
 <main>
-  <section class="panel" id="authPanel">
-    <h2>Twoje konto</h2>
-    <div id="loggedIn" class="hidden">
-      <div id="userStatus"></div>
-      <div class="toolbar">
-        <button class="secondary" id="logoutBtn">Wyloguj</button>
-      </div>
-    </div>
 
-    <div id="authForms" class="auth-grid">
-      <form id="registerForm">
-        <h3>Rejestracja</h3>
-        <input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" required>
-        <input id="regEmail" type="email" placeholder="Adres Gmail / e-mail" required>
-        <input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" required>
-        <button type="submit">Utwórz konto</button>
-        <small>Nick może zawierać litery, cyfry i znak _.</small>
-      </form>
+<section class="panel" id="authPanel">
+<h2>Twoje konto</h2>
 
-      <form id="loginForm">
-        <h3>Logowanie</h3>
-        <input id="loginEmail" type="email" placeholder="Adres e-mail" required>
-        <input id="loginPassword" type="password" placeholder="Hasło" required>
-        <button type="submit">Zaloguj się</button>
-      </form>
-    </div>
-    <div id="authMessage"></div>
-  </section>
+<div id="loggedIn" class="hidden">
+<div id="userStatus"></div>
+<div class="toolbar">
+<button class="secondary" id="logoutBtn">Wyloguj</button>
+</div>
+</div>
 
-  <section class="panel">
-    <div class="tabs">
-      <button class="tab active" data-tab="boardTab">Plansza</button>
-      <button class="tab" data-tab="paintTab">Malowanie</button>
-      <button class="tab" data-tab="pngTab">Obrazy PNG</button>
-    </div>
+<div id="authForms" class="auth-grid">
 
-    <div id="boardTab">
-      <h2>Świat 2000 × 2000</h2>
-      <div class="toolbar">
-        <button class="secondary" id="zoomOut">−</button>
-        <button class="secondary" id="zoomIn">+</button>
-        <button class="secondary" id="resetView">Wyśrodkuj</button>
-        <span class="muted" id="zoomLabel">Zoom: 100%</span>
-      </div>
-      <div id="boardWrap">
-        <canvas id="board"></canvas>
-      </div>
-      <div id="boardHelp">
-        Kliknij puste pole, aby je zaznaczyć. Przeciągnij, aby zaznaczyć obszar.
-        Przytrzymaj spację i przeciągnij, aby przesuwać planszę.
-        Kółko myszy przybliża i oddala widok.
-      </div>
-      <div id="selectionInfo">Nie zaznaczono obszaru.</div>
-      <div id="pixelInfo" class="status">Kliknij istniejący piksel, aby zobaczyć autora i datę.</div>
-    </div>
+<form id="registerForm">
+<h3>Rejestracja</h3>
+<input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" required>
+<input id="regEmail" type="email" placeholder="Adres e-mail" required>
+<input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" required>
+<button type="submit">Utwórz konto</button>
+<small>Nick: litery, cyfry i znak _.</small>
+</form>
 
-    <div id="paintTab" class="hidden">
-      <h2>Malowanie</h2>
-      <p class="muted">Możesz malować pojedynczy piksel lub zaznaczony obszar do 50 × 50.</p>
-      <div class="toolbar">
-        <label for="paintColor">Kolor:</label>
-        <input type="color" id="paintColor" value="#3478f6">
-        <button id="paintBtn">Pomaluj zaznaczenie</button>
-        <button class="secondary" id="clearSelection">Usuń zaznaczenie</button>
-      </div>
-      <div id="paintStatus" class="status">Zaloguj się i potwierdź e-mail, aby malować.</div>
-    </div>
+<form id="loginForm">
+<h3>Logowanie</h3>
+<input id="loginEmail" type="email" placeholder="Adres e-mail" required>
+<input id="loginPassword" type="password" placeholder="Hasło" required>
+<button type="submit">Zaloguj się</button>
+</form>
 
-    <div id="pngTab" class="hidden">
-      <h2>Obrazy PNG</h2>
-      <p class="muted">Wybierz obraz. Zostanie zmniejszony do maksymalnie 50 × 50 pikseli i umieszczony na planszy.</p>
-      <div class="toolbar">
-        <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp">
-        <button id="importBtn">Wgraj obraz na planszę</button>
-      </div>
-      <div class="toolbar">
-        <button id="exportSelection">Eksportuj zaznaczenie PNG</button>
-        <button class="secondary" id="exportWorld">Eksportuj cały świat PNG</button>
-      </div>
-      <div id="pngStatus" class="status">Import i malowanie wymagają zalogowania oraz potwierdzonego e-maila.</div>
-    </div>
-  </section>
+</div>
+
+<div id="authMessage"></div>
+</section>
+
+<section class="panel">
+
+<div class="tabs">
+<button class="tab active" data-tab="boardTab">Plansza</button>
+<button class="tab" data-tab="paintTab">Malowanie i edycja</button>
+<button class="tab" data-tab="pngTab">Obrazy PNG</button>
+<button class="tab hidden" id="adminTabButton" data-tab="adminTab">Administracja</button>
+</div>
+
+<div id="boardTab">
+
+<h2>Świat 2000 × 2000</h2>
+
+<div class="toolbar">
+<button class="secondary" id="zoomOut">−</button>
+<button class="secondary" id="zoomIn">+</button>
+<button class="secondary" id="resetView">Wyśrodkuj</button>
+<span class="muted" id="zoomLabel">Zoom: 100%</span>
+</div>
+
+<div id="boardWrap">
+<canvas id="board"></canvas>
+</div>
+
+<div id="boardHelp">
+Kliknij puste pole, aby zaznaczyć obszar. Przeciągnij, aby zaznaczyć prostokąt do 50×50.
+Przytrzymaj Ctrl i klikaj różne pola, aby zaznaczyć pojedyncze piksele
+(także już namalowane). Spacja + przeciąganie przesuwa planszę.
+Kółko myszy przybliża/oddala.
+</div>
+
+<div id="selectionInfo">Nie zaznaczono obszaru.</div>
+
+<div id="pixelInfo" class="status">
+Kliknij istniejący piksel, aby zobaczyć autora i datę.
+</div>
+
+</div>
+
+<div id="paintTab" class="hidden">
+
+<h2>Malowanie i edycja pikseli</h2>
+
+<p class="muted">
+Nowe piksele można stawiać na pustych polach.
+Kolor istniejących pikseli może zmienić ich autor lub administrator.
+</p>
+
+<div class="toolbar">
+<label for="paintColor">Kolor:</label>
+<input type="color" id="paintColor" value="#3478f6">
+<button id="paintBtn">Pomaluj wolne pola</button>
+<button class="success" id="editBtn">Zmień kolor zaznaczonych</button>
+<button class="danger" id="deleteBtn">Usuń zaznaczone</button>
+<button class="secondary" id="clearSelection">Wyczyść zaznaczenie</button>
+</div>
+
+<div id="paintStatus" class="status">
+Zaloguj się i potwierdź e-mail, aby malować.
+</div>
+
+</div>
+
+<div id="pngTab" class="hidden">
+
+<h2>Obrazy PNG</h2>
+
+<p class="muted">
+Obraz zostanie zmniejszony do maksymalnie 50×50 pikseli.
+Wybierz miejsce na planszy lub użyj środka widoku.
+</p>
+
+<div class="toolbar">
+<input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp">
+<button id="importBtn">Wgraj obraz na planszę</button>
+</div>
+
+<div class="toolbar">
+<button id="exportSelection">Eksportuj zaznaczenie PNG</button>
+<button class="secondary" id="exportWorld">Eksportuj cały świat PNG</button>
+</div>
+
+<div id="pngStatus" class="status">
+Import wymaga zalogowania i potwierdzonego e-maila.
+</div>
+
+</div>
+
+<div id="adminTab" class="hidden">
+
+<h2>Panel administratora</h2>
+
+<p class="muted">
+Administrator może zmieniać i usuwać wszystkie piksele oraz nadawać lub odbierać role administratora.
+</p>
+
+<div class="toolbar">
+<input id="adminUsername" placeholder="Nick użytkownika">
+<button id="grantAdmin">Nadaj administratora</button>
+<button class="secondary" id="refreshAdmins">Odśwież listę</button>
+</div>
+
+<div id="adminStatus" class="status">Ładowanie panelu...</div>
+
+<div class="admin-scroll">
+<table class="admin-table">
+<thead>
+<tr>
+<th>Nick</th>
+<th>Rola</th>
+<th>Data utworzenia</th>
+<th>Akcja</th>
+</tr>
+</thead>
+<tbody id="adminUsers"></tbody>
+</table>
+</div>
+
+</div>
+
+</section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_SXw40GL7ZqeB-Phd7-WALQ_hEB5w9Pu";
-const SITE_URL = "https://mieszkopro.github.io/pixel-world/";
+const SUPABASE_URL="https://dsgyhgzcgmolcwmullhn.supabase.co";
+const SUPABASE_KEY="sb_publishable_SXw40GL7ZqeB-Phd-7WALQ_hEB5w9Pu";
+const SITE_URL="https://mieszkopro.github.io/pixel-world/";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const WORLD = 2000;
-const MAX_AREA = 50;
-const PAGE_SIZE = 1000;
+const WORLD=2000;
+const MAX_AREA=50;
+const PAGE_SIZE=1000;
+const MAX_MULTI=2500;
 
-let session = null;
-let user = null;
-let profile = null;
-let pixels = new Map();
-let selection = null;
-let zoom = 5;
-let offsetX = 0;
-let offsetY = 0;
-let canvasWidth = 0;
-let canvasHeight = 0;
-let spaceDown = false;
-let pointerStart = null;
-let moving = false;
-let lastPointer = null;
-let loadTimer = null;
+let session=null;
+let user=null;
+let profile=null;
+let pixels=new Map();
+let selection=null;
+let multiSelection=new Set();
 
-const canvas = document.getElementById("board");
-const ctx = canvas.getContext("2d");
-const wrap = document.getElementById("boardWrap");
+let zoom=5;
+let offsetX=0;
+let offsetY=0;
+let canvasWidth=0;
+let canvasHeight=0;
+let spaceDown=false;
+let pointerStart=null;
+let moving=false;
+let lastPointer=null;
+let loadTimer=null;
 
-const keyOf = (x,y) => `${x},${y}`;
-const getPixel = (x,y) => pixels.get(keyOf(x,y));
-const canPaint = () => !!(
-  user &&
-  user.email_confirmed_at &&
-  profile &&
-  profile.username
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+const wrap=document.getElementById("boardWrap");
+
+const keyOf=(x,y)=>`${x},${y}`;
+const getPixel=(x,y)=>pixels.get(keyOf(x,y));
+
+const canPaint=()=>!!(
+ user &&
+ user.email_confirmed_at &&
+ profile?.username
 );
 
-function message(id,text,isError=false){
-  const el=document.getElementById(id);
-  el.textContent=text;
-  el.style.color=isError?"#ff8b96":"#b9d5ff";
+const isAdmin=()=>!!profile?.is_admin;
+
+function message(id,text,error=false){
+ const el=document.getElementById(id);
+ el.textContent=text;
+ el.style.color=error?"#ff8b96":"#b9d5ff";
 }
 
-function setAuthMessage(text,isError=false){
-  message("authMessage",text,isError);
+function setAuthMessage(t,e=false){
+ message("authMessage",t,e);
 }
 
 function showTabs(name){
-  ["boardTab","paintTab","pngTab"].forEach(id=>{
-    document.getElementById(id).classList.toggle("hidden",id!==name);
-  });
-  document.querySelectorAll(".tab").forEach(btn=>{
-    btn.classList.toggle("active",btn.dataset.tab===name);
-  });
-  draw();
+ ["boardTab","paintTab","pngTab","adminTab"].forEach(id=>{
+  document.getElementById(id).classList.toggle("hidden",id!==name);
+ });
+
+ document.querySelectorAll(".tab").forEach(b=>{
+  b.classList.toggle("active",b.dataset.tab===name);
+ });
+
+ if(name==="adminTab"&&isAdmin())loadAdminUsers();
+ draw();
 }
 
-document.querySelectorAll(".tab").forEach(btn=>{
-  btn.addEventListener("click",()=>showTabs(btn.dataset.tab));
+document.querySelectorAll(".tab").forEach(b=>{
+ b.addEventListener("click",()=>{
+  if(b.dataset.tab==="adminTab"&&!isAdmin())return;
+  showTabs(b.dataset.tab);
+ });
 });
 
 function updateAuthUI(){
-  const logged=!!user;
-  document.getElementById("loggedIn").classList.toggle("hidden",!logged);
-  document.getElementById("authForms").classList.toggle("hidden",logged);
 
-  if(!logged){
-    document.getElementById("userStatus").textContent="";
-  }else if(!user.email_confirmed_at){
-    document.getElementById("userStatus").textContent=
-      "Konto oczekuje na potwierdzenie adresu e-mail. Sprawdź skrzynkę pocztową.";
-  }else if(!profile){
-    document.getElementById("userStatus").textContent=
-      "Nie udało się odczytać profilu. Odśwież stronę.";
-  }else{
-    document.getElementById("userStatus").textContent=
-      `Zalogowano jako ${profile.username} (${user.email}).`;
-  }
+ const logged=!!user;
 
-  const allowed=canPaint();
-  document.getElementById("paintBtn").disabled=!allowed;
-  document.getElementById("importBtn").disabled=!allowed;
-  document.getElementById("paintStatus").textContent=allowed
-    ? `Możesz malować jako ${profile.username}.`
-    : "Malowanie jest zablokowane. Zaloguj się i potwierdź adres e-mail.";
-  document.getElementById("pngStatus").textContent=allowed
-    ? "Możesz wgrywać obrazy PNG, JPG i WebP."
-    : "Import obrazów jest zablokowany do czasu zalogowania i potwierdzenia e-maila.";
+ document.getElementById("loggedIn").classList.toggle("hidden",!logged);
+ document.getElementById("authForms").classList.toggle("hidden",logged);
+
+ let status="";
+
+ if(!logged){
+  status="";
+ }else if(!user.email_confirmed_at){
+  status="Konto oczekuje na potwierdzenie e-maila. Sprawdź skrzynkę.";
+ }else if(!profile){
+  status="Nie udało się odczytać profilu. Odśwież stronę.";
+ }else{
+  status=`Zalogowano jako ${profile.username} (${user.email}). ${isAdmin()?"Administrator":"Zwykły użytkownik"}.`;
+ }
+
+ document.getElementById("userStatus").textContent=status;
+
+ document.getElementById("adminTabButton").classList.toggle("hidden",!isAdmin());
+
+ ["paintBtn","editBtn","deleteBtn","importBtn"].forEach(id=>{
+  document.getElementById(id).disabled=!canPaint();
+ });
+
+ message(
+  "paintStatus",
+  canPaint()
+   ?`Zalogowano jako ${profile.username}. Możesz malować wolne pola i edytować swoje piksele.${isAdmin()?" Masz uprawnienia administratora.":""}`
+   :"Zaloguj się i potwierdź e-mail."
+ );
+
+ message(
+  "pngStatus",
+  canPaint()
+   ?"Możesz wgrywać obrazy PNG, JPG i WebP."
+   :"Import wymaga zalogowania i potwierdzonego e-maila."
+ );
 }
 
 async function refreshProfile(){
-  profile=null;
-  if(user){
-    const {data,error}=await db
-      .from("profiles")
-      .select("username")
-      .eq("id",user.id)
-      .maybeSingle();
 
-    if(!error) profile=data;
-    else console.error("Profil:",error);
-  }
-  updateAuthUI();
+ profile=null;
+
+ if(user){
+  const {data,error}=await db
+   .from("profiles")
+   .select("username,is_admin")
+   .eq("id",user.id)
+   .maybeSingle();
+
+  if(!error)profile=data;
+  else console.error("Profil:",error);
+ }
+
+ updateAuthUI();
 }
 
-async function applySession(newSession){
-  session=newSession;
-  user=newSession?.user || null;
-  await refreshProfile();
+async function applySession(s){
+ session=s;
+ user=s?.user||null;
+ await refreshProfile();
 }
 
 document.getElementById("registerForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const username=document.getElementById("regUsername").value.trim();
-  const email=document.getElementById("regEmail").value.trim();
-  const password=document.getElementById("regPassword").value;
 
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
-    setAuthMessage("Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);
-    return;
-  }
-  if(password.length<6){
-    setAuthMessage("Hasło musi mieć co najmniej 6 znaków.",true);
-    return;
-  }
+ e.preventDefault();
 
-  setAuthMessage("Tworzenie konta...");
-  const {data,error}=await db.auth.signUp({
-    email,
-    password,
-    options:{
-      data:{username},
-      emailRedirectTo:SITE_URL
-    }
-  });
+ const username=document.getElementById("regUsername").value.trim();
+ const email=document.getElementById("regEmail").value.trim();
+ const password=document.getElementById("regPassword").value;
 
-  if(error){
-    const text=error.message||"Nie udało się utworzyć konta.";
-    if(/duplicate|unique/i.test(text)){
-      setAuthMessage("Ten nick jest już zajęty. Wybierz inny.",true);
-    }else{
-      setAuthMessage(text,true);
-    }
-    return;
-  }
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+  setAuthMessage("Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);
+  return;
+ }
 
-  if(data.session){
-    await applySession(data.session);
-    setAuthMessage("Konto utworzone. Możesz korzystać z PIXEL WORLD.");
-  }else{
-    setAuthMessage("Konto utworzone! Otwórz wiadomość e-mail od Supabase i kliknij link potwierdzający. Potem wróć tutaj i zaloguj się.");
+ setAuthMessage("Tworzenie konta...");
+
+ const {data,error}=await db.auth.signUp({
+  email,
+  password,
+  options:{
+   data:{username},
+   emailRedirectTo:SITE_URL
   }
-  e.target.reset();
+ });
+
+ if(error){
+  setAuthMessage(
+   /duplicate|unique/i.test(error.message)
+    ?"Ten nick jest już zajęty."
+    :error.message,
+   true
+  );
+  return;
+ }
+
+ if(data.session){
+  await applySession(data.session);
+  setAuthMessage("Konto utworzone.");
+ }else{
+  setAuthMessage("Konto utworzone! Potwierdź adres e-mail, klikając link z wiadomości Supabase.");
+ }
+
+ e.target.reset();
 });
 
 document.getElementById("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const email=document.getElementById("loginEmail").value.trim();
-  const password=document.getElementById("loginPassword").value;
 
-  setAuthMessage("Logowanie...");
-  const {data,error}=await db.auth.signInWithPassword({email,password});
+ e.preventDefault();
 
-  if(error){
-    setAuthMessage(error.message,true);
-    return;
-  }
+ setAuthMessage("Logowanie...");
 
-  await applySession(data.session);
-  setAuthMessage("Zalogowano pomyślnie.");
-  e.target.reset();
+ const {data,error}=await db.auth.signInWithPassword({
+  email:document.getElementById("loginEmail").value.trim(),
+  password:document.getElementById("loginPassword").value
+ });
+
+ if(error){
+  setAuthMessage(error.message,true);
+  return;
+ }
+
+ await applySession(data.session);
+ setAuthMessage("Zalogowano pomyślnie.");
+ e.target.reset();
 });
 
-document.getElementById("logoutBtn").addEventListener("click",async()=>{
-  const {error}=await db.auth.signOut();
-  if(error){setAuthMessage(error.message,true);return;}
-  await applySession(null);
-  setAuthMessage("Wylogowano.");
-});
+document.getElementById("logoutBtn").onclick=async()=>{
 
-db.auth.onAuthStateChange((_event,newSession)=>{
-  session=newSession;
-  user=newSession?.user || null;
-  setTimeout(()=>refreshProfile(),0);
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  setAuthMessage(error.message,true);
+  return;
+ }
+
+ await applySession(null);
+ setAuthMessage("Wylogowano.");
+};
+
+db.auth.onAuthStateChange((_event,s)=>{
+ session=s;
+ user=s?.user||null;
+ setTimeout(()=>refreshProfile(),0);
 });
 
 async function initAuth(){
-  const {data}=await db.auth.getSession();
-  await applySession(data.session);
+ const {data}=await db.auth.getSession();
+ await applySession(data.session);
 }
 
-/* CANVAS */
+/* RYSOWANIE PLANSZY */
 
 function resizeCanvas(){
-  const rect=wrap.getBoundingClientRect();
-  const dpr=window.devicePixelRatio||1;
-  canvasWidth=rect.width;
-  canvasHeight=rect.height;
-  canvas.width=Math.round(rect.width*dpr);
-  canvas.height=Math.round(rect.height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
 
-  if(offsetX===0 && offsetY===0){
-    offsetX=canvasWidth/2-(WORLD*zoom)/2;
-    offsetY=canvasHeight/2-(WORLD*zoom)/2;
-  }
-  draw();
-  scheduleLoad();
+ const r=wrap.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+
+ canvasWidth=r.width;
+ canvasHeight=r.height;
+
+ canvas.width=Math.round(r.width*dpr);
+ canvas.height=Math.round(r.height*dpr);
+
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+
+ if(offsetX===0&&offsetY===0){
+  offsetX=canvasWidth/2-WORLD*zoom/2;
+  offsetY=canvasHeight/2-WORLD*zoom/2;
+ }
+
+ draw();
+ scheduleLoad();
 }
 
 function draw(){
-  if(!canvasWidth || !canvasHeight)return;
-  ctx.clearRect(0,0,canvasWidth,canvasHeight);
-  ctx.fillStyle="#e8e8e8";
-  ctx.fillRect(0,0,canvasWidth,canvasHeight);
 
-  const left=Math.max(0,Math.floor(-offsetX/zoom));
-  const top=Math.max(0,Math.floor(-offsetY/zoom));
-  const right=Math.min(WORLD,Math.ceil((canvasWidth-offsetX)/zoom));
-  const bottom=Math.min(WORLD,Math.ceil((canvasHeight-offsetY)/zoom));
+ if(!canvasWidth||!canvasHeight)return;
 
-  ctx.fillStyle="#fff";
-  ctx.fillRect(offsetX,offsetY,WORLD*zoom,WORLD*zoom);
+ ctx.clearRect(0,0,canvasWidth,canvasHeight);
 
-  for(let y=top;y<bottom;y++){
-    for(let x=left;x<right;x++){
-      const p=getPixel(x,y);
-      if(!p)continue;
-      ctx.fillStyle=p.color;
-      ctx.fillRect(offsetX+x*zoom,offsetY+y*zoom,Math.max(zoom,1),Math.max(zoom,1));
-    }
+ ctx.fillStyle="#e8eaf0";
+ ctx.fillRect(0,0,canvasWidth,canvasHeight);
+
+ const l=Math.max(0,Math.floor(-offsetX/zoom));
+ const t=Math.max(0,Math.floor(-offsetY/zoom));
+ const r=Math.min(WORLD,Math.ceil((canvasWidth-offsetX)/zoom));
+ const b=Math.min(WORLD,Math.ceil((canvasHeight-offsetY)/zoom));
+
+ ctx.fillStyle="#fff";
+ ctx.fillRect(offsetX,offsetY,WORLD*zoom,WORLD*zoom);
+
+ for(let y=t;y<b;y++){
+  for(let x=l;x<r;x++){
+
+   const p=getPixel(x,y);
+
+   if(p){
+    ctx.fillStyle=p.color;
+    ctx.fillRect(
+     offsetX+x*zoom,
+     offsetY+y*zoom,
+     Math.max(zoom,1),
+     Math.max(zoom,1)
+    );
+   }
+  }
+ }
+
+ if(zoom>=8){
+
+  ctx.strokeStyle="rgba(0,0,0,.13)";
+  ctx.lineWidth=1;
+  ctx.beginPath();
+
+  for(let x=l;x<=r;x++){
+   let sx=Math.round(offsetX+x*zoom)+.5;
+   ctx.moveTo(sx,offsetY+t*zoom);
+   ctx.lineTo(sx,offsetY+b*zoom);
   }
 
-  if(zoom>=8){
-    ctx.strokeStyle="rgba(0,0,0,.13)";
-    ctx.lineWidth=1;
-    ctx.beginPath();
-    for(let x=left;x<=right;x++){
-      const sx=Math.round(offsetX+x*zoom)+.5;
-      ctx.moveTo(sx,offsetY+top*zoom);
-      ctx.lineTo(sx,offsetY+bottom*zoom);
-    }
-    for(let y=top;y<=bottom;y++){
-      const sy=Math.round(offsetY+y*zoom)+.5;
-      ctx.moveTo(offsetX+left*zoom,sy);
-      ctx.lineTo(offsetX+right*zoom,sy);
-    }
-    ctx.stroke();
+  for(let y=t;y<=b;y++){
+   let sy=Math.round(offsetY+y*zoom)+.5;
+   ctx.moveTo(offsetX+l*zoom,sy);
+   ctx.lineTo(offsetX+r*zoom,sy);
   }
 
-  if(selection){
-    ctx.strokeStyle="#245cff";
-    ctx.lineWidth=2;
-    ctx.fillStyle="rgba(36,92,255,.12)";
-    ctx.fillRect(offsetX+selection.x*zoom,offsetY+selection.y*zoom,
-      selection.w*zoom,selection.h*zoom);
-    ctx.strokeRect(offsetX+selection.x*zoom,offsetY+selection.y*zoom,
-      selection.w*zoom,selection.h*zoom);
-  }
+  ctx.stroke();
+ }
 
-  document.getElementById("zoomLabel").textContent=
-    `Zoom: ${Math.round(zoom*100)/100}%`;
-  document.getElementById("selectionInfo").textContent=selection
-    ? `Zaznaczenie: X ${selection.x}, Y ${selection.y}, ${selection.w} × ${selection.h}`
-    : "Nie zaznaczono obszaru.";
+ if(selection){
+
+  ctx.fillStyle="rgba(36,92,255,.13)";
+  ctx.strokeStyle="#245cff";
+  ctx.lineWidth=2;
+
+  ctx.fillRect(
+   offsetX+selection.x*zoom,
+   offsetY+selection.y*zoom,
+   selection.w*zoom,
+   selection.h*zoom
+  );
+
+  ctx.strokeRect(
+   offsetX+selection.x*zoom,
+   offsetY+selection.y*zoom,
+   selection.w*zoom,
+   selection.h*zoom
+  );
+ }
+
+ for(const k of multiSelection){
+
+  const [x,y]=k.split(",").map(Number);
+
+  ctx.fillStyle="rgba(255,190,40,.28)";
+  ctx.fillRect(offsetX+x*zoom,offsetY+y*zoom,zoom,zoom);
+
+  ctx.strokeStyle="#e39a13";
+  ctx.lineWidth=2;
+
+  ctx.strokeRect(
+   offsetX+x*zoom+.5,
+   offsetY+y*zoom+.5,
+   Math.max(zoom-1,1),
+   Math.max(zoom-1,1)
+  );
+ }
+
+ document.getElementById("zoomLabel").textContent=
+  `Zoom: ${Math.round(zoom*100)/100}%`;
+
+ document.getElementById("selectionInfo").textContent=
+  `${selection?`Obszar ${selection.w}×${selection.h} od (${selection.x}, ${selection.y}). `:""}${multiSelection.size?`Wybrane pojedyncze pola: ${multiSelection.size}.`:""}${!selection&&!multiSelection.size?"Nie zaznaczono obszaru.":""}`;
 }
 
-function screenToWorld(clientX,clientY){
-  const rect=canvas.getBoundingClientRect();
-  return {
-    x:Math.floor((clientX-rect.left-offsetX)/zoom),
-    y:Math.floor((clientY-rect.top-offsetY)/zoom)
-  };
+function screenToWorld(cx,cy){
+
+ const r=canvas.getBoundingClientRect();
+
+ return{
+  x:Math.floor((cx-r.left-offsetX)/zoom),
+  y:Math.floor((cy-r.top-offsetY)/zoom)
+ };
 }
 
 function validPoint(p){
-  return p.x>=0 && p.y>=0 && p.x<WORLD && p.y<WORLD;
+ return p.x>=0&&p.y>=0&&p.x<WORLD&&p.y<WORLD;
 }
 
-function makeFreeSelection(x1,y1,x2,y2){
-  let x=Math.min(x1,x2), y=Math.min(y1,y2);
-  let w=Math.min(MAX_AREA,Math.abs(x2-x1)+1);
-  let h=Math.min(MAX_AREA,Math.abs(y2-y1)+1);
+function makeSelection(x1,y1,x2,y2){
 
-  if(x<0||y<0||x>=WORLD||y>=WORLD)return null;
-  w=Math.min(w,WORLD-x);
-  h=Math.min(h,WORLD-y);
+ let x=Math.min(x1,x2);
+ let y=Math.min(y1,y2);
 
-  if(getPixel(x,y))return null;
+ let w=Math.min(MAX_AREA,Math.abs(x2-x1)+1);
+ let h=Math.min(MAX_AREA,Math.abs(y2-y1)+1);
 
-  // Zmniejsz zaznaczenie tak, aby nie obejmowało zajętych pól.
-  while(w>0 && h>0){
-    let occupied=false;
-    for(let yy=y;yy<y+h && !occupied;yy++){
-      for(let xx=x;xx<x+w;xx++){
-        if(getPixel(xx,yy)){occupied=true;break;}
-      }
-    }
-    if(!occupied) return {x,y,w,h};
-    if(w>=h && w>1)w--;
-    else if(h>1)h--;
-    else if(w>1)w--;
-    else return null;
-  }
-  return null;
+ if(x<0||y<0||x>=WORLD||y>=WORLD)return null;
+
+ w=Math.min(w,WORLD-x);
+ h=Math.min(h,WORLD-y);
+
+ return{x,y,w,h};
+}
+
+function showPixelInfo(p){
+
+ document.getElementById("pixelInfo").textContent=
+  `Autor: ${p.nickname||"Starszy piksel"} | E-mail: ${p.email||"brak danych"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
 }
 
 canvas.addEventListener("pointerdown",e=>{
-  canvas.setPointerCapture(e.pointerId);
-  lastPointer={x:e.clientX,y:e.clientY};
 
-  if(spaceDown || e.button===1){
-    moving=true;
-    return;
+ canvas.setPointerCapture(e.pointerId);
+
+ lastPointer={x:e.clientX,y:e.clientY};
+
+ if(spaceDown||e.button===1){
+  moving=true;
+  return;
+ }
+
+ const p=screenToWorld(e.clientX,e.clientY);
+
+ if(!validPoint(p))return;
+
+ if(e.ctrlKey||e.metaKey){
+
+  const k=keyOf(p.x,p.y);
+
+  if(multiSelection.has(k)){
+   multiSelection.delete(k);
+  }else if(multiSelection.size<MAX_MULTI){
+   multiSelection.add(k);
+  }else{
+   message("paintStatus",`Limit zaznaczenia to ${MAX_MULTI} pikseli.`,true);
   }
 
-  const p=screenToWorld(e.clientX,e.clientY);
-  if(!validPoint(p))return;
+  const px=getPixel(p.x,p.y);
 
-  const existing=getPixel(p.x,p.y);
-  if(existing){
-    selection=null;
-    document.getElementById("pixelInfo").textContent=
-      `Autor: ${existing.nickname||"Starszy piksel"} | E-mail: ${existing.email||"brak danych"} | Data: ${existing.edited_at?new Date(existing.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
-    draw();
-    return;
-  }
+  if(px)showPixelInfo(px);
 
-  pointerStart=p;
-  selection={x:p.x,y:p.y,w:1,h:1};
+  selection=null;
   draw();
+  return;
+ }
+
+ const existing=getPixel(p.x,p.y);
+
+ if(existing){
+  showPixelInfo(existing);
+  selection=null;
+  multiSelection.clear();
+  draw();
+  return;
+ }
+
+ multiSelection.clear();
+ pointerStart=p;
+ selection={x:p.x,y:p.y,w:1,h:1};
+ draw();
 });
 
 canvas.addEventListener("pointermove",e=>{
-  if(!lastPointer)return;
 
-  if(moving){
-    offsetX+=e.clientX-lastPointer.x;
-    offsetY+=e.clientY-lastPointer.y;
-    lastPointer={x:e.clientX,y:e.clientY};
-    draw();
-    scheduleLoad();
-    return;
-  }
+ if(!lastPointer)return;
 
-  if(pointerStart){
-    const p=screenToWorld(e.clientX,e.clientY);
-    if(validPoint(p)){
-      selection=makeFreeSelection(pointerStart.x,pointerStart.y,p.x,p.y);
-      draw();
-    }
+ if(moving){
+
+  offsetX+=e.clientX-lastPointer.x;
+  offsetY+=e.clientY-lastPointer.y;
+
+  lastPointer={x:e.clientX,y:e.clientY};
+
+  draw();
+  scheduleLoad();
+  return;
+ }
+
+ if(pointerStart){
+
+  const p=screenToWorld(e.clientX,e.clientY);
+
+  if(validPoint(p)){
+   selection=makeSelection(
+    pointerStart.x,
+    pointerStart.y,
+    p.x,
+    p.y
+   );
+   draw();
   }
+ }
 });
 
 function finishPointer(){
-  moving=false;
-  pointerStart=null;
-  lastPointer=null;
+ moving=false;
+ pointerStart=null;
+ lastPointer=null;
 }
+
 canvas.addEventListener("pointerup",finishPointer);
 canvas.addEventListener("pointercancel",finishPointer);
 
 window.addEventListener("keydown",e=>{
-  if(e.code==="Space" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){
-    spaceDown=true;
-    e.preventDefault();
-  }
+
+ if(e.code==="Space"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){
+  spaceDown=true;
+  e.preventDefault();
+ }
 });
+
 window.addEventListener("keyup",e=>{
-  if(e.code==="Space")spaceDown=false;
+ if(e.code==="Space")spaceDown=false;
 });
 
 canvas.addEventListener("wheel",e=>{
-  e.preventDefault();
-  const before=screenToWorld(e.clientX,e.clientY);
-  const factor=e.deltaY<0?1.15:1/1.15;
-  zoom=Math.max(.15,Math.min(40,zoom*factor));
-  const rect=canvas.getBoundingClientRect();
-  offsetX=e.clientX-rect.left-before.x*zoom;
-  offsetY=e.clientY-rect.top-before.y*zoom;
-  draw();
-  scheduleLoad();
+
+ e.preventDefault();
+
+ const before=screenToWorld(e.clientX,e.clientY);
+ const f=e.deltaY<0?1.15:1/1.15;
+
+ zoom=Math.max(.15,Math.min(40,zoom*f));
+
+ const r=canvas.getBoundingClientRect();
+
+ offsetX=e.clientX-r.left-before.x*zoom;
+ offsetY=e.clientY-r.top-before.y*zoom;
+
+ draw();
+ scheduleLoad();
+
 },{passive:false});
 
-function changeZoom(factor){
-  const cx=canvasWidth/2,cy=canvasHeight/2;
-  const wx=(cx-offsetX)/zoom,wy=(cy-offsetY)/zoom;
-  zoom=Math.max(.15,Math.min(40,zoom*factor));
-  offsetX=cx-wx*zoom;
-  offsetY=cy-wy*zoom;
-  draw();
-  scheduleLoad();
+function changeZoom(f){
+
+ const cx=canvasWidth/2;
+ const cy=canvasHeight/2;
+
+ const wx=(cx-offsetX)/zoom;
+ const wy=(cy-offsetY)/zoom;
+
+ zoom=Math.max(.15,Math.min(40,zoom*f));
+
+ offsetX=cx-wx*zoom;
+ offsetY=cy-wy*zoom;
+
+ draw();
+ scheduleLoad();
 }
 
 document.getElementById("zoomIn").onclick=()=>changeZoom(1.25);
 document.getElementById("zoomOut").onclick=()=>changeZoom(.8);
+
 document.getElementById("resetView").onclick=()=>{
-  zoom=5;
-  offsetX=canvasWidth/2-WORLD*zoom/2;
-  offsetY=canvasHeight/2-WORLD*zoom/2;
-  draw();
-  scheduleLoad();
+
+ zoom=5;
+
+ offsetX=canvasWidth/2-WORLD*zoom/2;
+ offsetY=canvasHeight/2-WORLD*zoom/2;
+
+ draw();
+ scheduleLoad();
 };
+
 document.getElementById("clearSelection").onclick=()=>{
-  selection=null;
-  draw();
+ selection=null;
+ multiSelection.clear();
+ draw();
 };
+
+/* POBIERANIE PIKSELI */
 
 async function loadVisible(){
-  const left=Math.max(0,Math.floor(-offsetX/zoom)-2);
-  const top=Math.max(0,Math.floor(-offsetY/zoom)-2);
-  const right=Math.min(WORLD-1,Math.ceil((canvasWidth-offsetX)/zoom)+2);
-  const bottom=Math.min(WORLD-1,Math.ceil((canvasHeight-offsetY)/zoom)+2);
-  if(left>right||top>bottom)return;
 
-  let from=0;
-  while(true){
-    const {data,error}=await db.from("pixels")
-      .select("x,y,color,email,nickname,edited_at")
-      .gte("x",left).lte("x",right)
-      .gte("y",top).lte("y",bottom)
-      .range(from,from+PAGE_SIZE-1);
+ const left=Math.max(0,Math.floor(-offsetX/zoom)-2);
+ const top=Math.max(0,Math.floor(-offsetY/zoom)-2);
+ const right=Math.min(WORLD-1,Math.ceil((canvasWidth-offsetX)/zoom)+2);
+ const bottom=Math.min(WORLD-1,Math.ceil((canvasHeight-offsetY)/zoom)+2);
 
-    if(error){console.error("Ładowanie planszy:",error);break;}
-    (data||[]).forEach(p=>pixels.set(keyOf(p.x,p.y),p));
-    if(!data || data.length<PAGE_SIZE)break;
-    from+=PAGE_SIZE;
+ if(left>right||top>bottom)return;
+
+ let from=0;
+
+ while(true){
+
+  const {data,error}=await db.from("pixels")
+   .select("x,y,color,email,nickname,user_id,edited_at")
+   .gte("x",left).lte("x",right)
+   .gte("y",top).lte("y",bottom)
+   .range(from,from+PAGE_SIZE-1);
+
+  if(error){
+   console.error("Ładowanie planszy:",error);
+   break;
   }
-  draw();
+
+  (data||[]).forEach(p=>pixels.set(keyOf(p.x,p.y),p));
+
+  if(!data||data.length<PAGE_SIZE)break;
+
+  from+=PAGE_SIZE;
+ }
+
+ draw();
 }
 
 function scheduleLoad(){
-  clearTimeout(loadTimer);
-  loadTimer=setTimeout(loadVisible,250);
+ clearTimeout(loadTimer);
+ loadTimer=setTimeout(loadVisible,250);
 }
 
-/* MALOWANIE */
+/* MALOWANIE I EDYCJA */
 
-async function submitPixels(items,statusId){
-  if(!canPaint()){
-    message(statusId,"Zaloguj się i potwierdź e-mail, aby malować.",true);
-    return;
-  }
-  if(!items.length){
-    message(statusId,"Nie ma wolnych pikseli do namalowania.",true);
-    return;
-  }
+async function rpcItems(fn,items,statusId){
 
-  message(statusId,"Zapisywanie pikseli...");
-  const {data,error}=await db.rpc("paint_pixels",{p_pixels:items});
+ if(!canPaint()){
+  message(statusId,"Zaloguj się i potwierdź e-mail.",true);
+  return;
+ }
 
-  if(error){
-    message(statusId,error.message,true);
-    return;
-  }
+ if(!items.length){
+  message(statusId,"Nie zaznaczono żadnych pikseli.",true);
+  return;
+ }
 
-  message(statusId,`Zapisano ${data} nowych pikseli. Zajęte pola pozostały bez zmian.`);
-  await loadVisible();
+ message(statusId,"Zapisywanie zmian...");
+
+ const {data,error}=await db.rpc(fn,{
+  p_pixels:items
+ });
+
+ if(error){
+  message(statusId,error.message,true);
+  return;
+ }
+
+ message(statusId,`Operacja zakończona. Zmieniono/dodano/usunięto: ${data}.`);
+
+ await loadVisible();
 }
 
 document.getElementById("paintBtn").onclick=async()=>{
-  if(!canPaint())return;
-  if(!selection){
-    message("paintStatus","Najpierw zaznacz pole na planszy.",true);
-    return;
-  }
 
-  const color=document.getElementById("paintColor").value;
-  const items=[];
-  for(let y=selection.y;y<selection.y+selection.h;y++){
-    for(let x=selection.x;x<selection.x+selection.w;x++){
-      if(!getPixel(x,y))items.push({x,y,color});
-    }
+ if(!selection){
+  message("paintStatus","Zaznacz prostokąt na planszy.",true);
+  return;
+ }
+
+ const color=document.getElementById("paintColor").value;
+ const items=[];
+
+ for(let y=selection.y;y<selection.y+selection.h;y++){
+  for(let x=selection.x;x<selection.x+selection.w;x++){
+
+   if(!getPixel(x,y)){
+    items.push({x,y,color});
+   }
   }
-  await submitPixels(items,"paintStatus");
+ }
+
+ await rpcItems("paint_pixels",items,"paintStatus");
 };
 
-/* REALTIME */
+function selectedExistingItems(){
+
+ const out=[];
+ const color=document.getElementById("paintColor").value;
+
+ for(const k of multiSelection){
+
+  const [x,y]=k.split(",").map(Number);
+
+  if(getPixel(x,y)){
+   out.push({x,y,color});
+  }
+ }
+
+ if(!multiSelection.size&&selection){
+
+  for(let y=selection.y;y<selection.y+selection.h;y++){
+   for(let x=selection.x;x<selection.x+selection.w;x++){
+
+    if(getPixel(x,y)){
+     out.push({x,y,color});
+    }
+   }
+  }
+ }
+
+ return out;
+}
+
+document.getElementById("editBtn").onclick=async()=>{
+
+ const items=selectedExistingItems();
+
+ if(!items.length){
+  message("paintStatus","Zaznacz istniejące piksele przez Ctrl+klik lub zaznacz obszar.",true);
+  return;
+ }
+
+ await rpcItems("edit_pixels",items,"paintStatus");
+};
+
+document.getElementById("deleteBtn").onclick=async()=>{
+
+ const items=selectedExistingItems().map(p=>({x:p.x,y:p.y}));
+
+ if(!items.length){
+  message("paintStatus","Zaznacz istniejące piksele do usunięcia.",true);
+  return;
+ }
+
+ if(!confirm("Czy na pewno usunąć zaznaczone piksele?"))return;
+
+ await rpcItems("delete_pixels",items,"paintStatus");
+
+ multiSelection.clear();
+ selection=null;
+ draw();
+};
+
+/* AKTUALIZACJE NA ŻYWO */
 
 db.channel("pixel-world-live")
-  .on("postgres_changes",{
-    event:"INSERT",schema:"public",table:"pixels"
-  },payload=>{
-    const p=payload.new;
-    pixels.set(keyOf(p.x,p.y),p);
-    if(selection){
-      selection=makeFreeSelection(
-        selection.x,selection.y,
-        selection.x+selection.w-1,selection.y+selection.h-1
-      );
-    }
-    draw();
-  })
-  .subscribe();
+ .on("postgres_changes",{
+  event:"*",
+  schema:"public",
+  table:"pixels"
+ },payload=>{
+
+  const p=payload.new||payload.old;
+
+  if(!p)return;
+
+  const k=keyOf(p.x,p.y);
+
+  if(payload.eventType==="DELETE"){
+   pixels.delete(k);
+  }else{
+   pixels.set(k,p);
+  }
+
+  draw();
+
+ }).subscribe();
 
 /* IMPORT OBRAZU */
 
 document.getElementById("importBtn").onclick=async()=>{
-  if(!canPaint())return;
-  const file=document.getElementById("imageInput").files[0];
-  if(!file){
-    message("pngStatus","Najpierw wybierz obraz.",true);
+
+ if(!canPaint())return;
+
+ const file=document.getElementById("imageInput").files[0];
+
+ if(!file){
+  message("pngStatus","Najpierw wybierz obraz.",true);
+  return;
+ }
+
+ const img=new Image();
+ const url=URL.createObjectURL(file);
+
+ img.onload=async()=>{
+
+  try{
+
+   const scale=Math.min(
+    1,
+    MAX_AREA/img.width,
+    MAX_AREA/img.height
+   );
+
+   const w=Math.max(1,Math.floor(img.width*scale));
+   const h=Math.max(1,Math.floor(img.height*scale));
+
+   const off=document.createElement("canvas");
+
+   off.width=w;
+   off.height=h;
+
+   const c=off.getContext("2d",{
+    willReadFrequently:true
+   });
+
+   c.imageSmoothingEnabled=false;
+   c.drawImage(img,0,0,w,h);
+
+   const data=c.getImageData(0,0,w,h).data;
+
+   let sx,sy;
+
+   if(selection){
+
+    sx=selection.x;
+    sy=selection.y;
+
+   }else{
+
+    const center=screenToWorld(
+     canvas.getBoundingClientRect().left+canvasWidth/2,
+     canvas.getBoundingClientRect().top+canvasHeight/2
+    );
+
+    sx=Math.max(0,Math.min(WORLD-w,center.x));
+    sy=Math.max(0,Math.min(WORLD-h,center.y));
+   }
+
+   if(sx+w>WORLD||sy+h>WORLD){
+    message("pngStatus","Obraz wychodzi poza granice planszy.",true);
     return;
-  }
+   }
 
-  const img=new Image();
-  const objectUrl=URL.createObjectURL(file);
+   const items=[];
 
-  img.onload=async()=>{
-    try{
-      const scale=Math.min(1,MAX_AREA/img.width,MAX_AREA/img.height);
-      const w=Math.max(1,Math.floor(img.width*scale));
-      const h=Math.max(1,Math.floor(img.height*scale));
-      const off=document.createElement("canvas");
-      off.width=w;off.height=h;
-      const c=off.getContext("2d",{willReadFrequently:true});
-      c.clearRect(0,0,w,h);
-      c.imageSmoothingEnabled=false;
-      c.drawImage(img,0,0,w,h);
-      const imageData=c.getImageData(0,0,w,h).data;
+   for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
 
-      let startX,startY;
-      if(selection){
-        startX=selection.x;startY=selection.y;
-      }else{
-        const center=screenToWorld(canvasWidth/2+wrap.getBoundingClientRect().left,
-          canvasHeight/2+wrap.getBoundingClientRect().top);
-        startX=Math.max(0,Math.min(WORLD-w,center.x));
-        startY=Math.max(0,Math.min(WORLD-h,center.y));
-      }
+     const i=(y*w+x)*4;
+     const a=data[i+3];
 
-      if(startX+w>WORLD||startY+h>WORLD){
-        message("pngStatus","Obraz wychodzi poza granice planszy.",true);
-        return;
-      }
+     if(a<10)continue;
 
-      const items=[];
-      for(let y=0;y<h;y++){
-        for(let x=0;x<w;x++){
-          const i=(y*w+x)*4;
-          const alpha=imageData[i+3];
-          if(alpha===0)continue;
-          if(getPixel(startX+x,startY+y)){
-            message("pngStatus","Obraz nachodzi na zajęte pola. Wybierz inne miejsce.",true);
-            return;
-          }
-          const hex="#"+[imageData[i],imageData[i+1],imageData[i+2]]
-            .map(v=>v.toString(16).padStart(2,"0")).join("");
-          items.push({x:startX+x,y:startY+y,color:hex});
-        }
-      }
+     if(getPixel(sx+x,sy+y)){
+      message("pngStatus","Obraz nachodzi na zajęte pola. Wybierz inne miejsce.",true);
+      return;
+     }
 
-      await submitPixels(items,"pngStatus");
-      selection={x:startX,y:startY,w,h};
-      draw();
-    }catch(err){
-      message("pngStatus","Nie udało się przetworzyć obrazu: "+err.message,true);
-    }finally{
-      URL.revokeObjectURL(objectUrl);
+     const color="#"+[
+      data[i],
+      data[i+1],
+      data[i+2]
+     ].map(v=>v.toString(16).padStart(2,"0")).join("");
+
+     items.push({
+      x:sx+x,
+      y:sy+y,
+      color
+     });
     }
-  };
+   }
 
-  img.onerror=()=>{
-    URL.revokeObjectURL(objectUrl);
-    message("pngStatus","Nie udało się otworzyć obrazu.",true);
-  };
-  img.src=objectUrl;
+   await rpcItems("paint_pixels",items,"pngStatus");
+
+   selection={x:sx,y:sy,w,h};
+   draw();
+
+  }catch(err){
+
+   message("pngStatus","Błąd obrazu: "+err.message,true);
+
+  }finally{
+
+   URL.revokeObjectURL(url);
+  }
+ };
+
+ img.onerror=()=>{
+  URL.revokeObjectURL(url);
+  message("pngStatus","Nie udało się otworzyć obrazu.",true);
+ };
+
+ img.src=url;
 };
+
+/* ADMINISTRACJA */
+
+async function loadAdminUsers(){
+
+ if(!isAdmin())return;
+
+ message("adminStatus","Pobieranie kont...");
+
+ const {data,error}=await db.rpc("admin_list_users");
+
+ if(error){
+  message("adminStatus",error.message,true);
+  return;
+ }
+
+ const body=document.getElementById("adminUsers");
+
+ body.replaceChildren();
+
+ (data||[]).forEach(row=>{
+
+  const tr=document.createElement("tr");
+
+  const values=[
+   row.username,
+   row.is_admin?"Administrator":"Użytkownik",
+   row.created_at
+    ?new Date(row.created_at).toLocaleDateString("pl-PL")
+    :"—"
+  ];
+
+  values.forEach(v=>{
+   const td=document.createElement("td");
+   td.textContent=v;
+   tr.appendChild(td);
+  });
+
+  const td=document.createElement("td");
+  const btn=document.createElement("button");
+
+  btn.className=row.is_admin?"danger":"success";
+  btn.textContent=row.is_admin?"Odbierz rolę":"Nadaj rolę";
+  btn.disabled=row.id===user.id;
+
+  btn.onclick=()=>changeRole(
+   row.username,
+   !row.is_admin
+  );
+
+  td.appendChild(btn);
+  tr.appendChild(td);
+  body.appendChild(tr);
+
+ });
+
+ message("adminStatus",`Liczba kont: ${(data||[]).length}.`);
+}
+
+async function changeRole(username,grant){
+
+ const {error}=await db.rpc("admin_set_role",{
+  p_username:username,
+  p_is_admin:grant
+ });
+
+ if(error){
+  message("adminStatus",error.message,true);
+  return;
+ }
+
+ message(
+  "adminStatus",
+  grant
+   ?`Nadano rolę administratora: ${username}.`
+   :`Odebrano rolę administratora: ${username}.`
+ );
+
+ await loadAdminUsers();
+}
+
+document.getElementById("grantAdmin").onclick=async()=>{
+
+ const name=document.getElementById("adminUsername").value.trim();
+
+ if(!name){
+  message("adminStatus","Wpisz nick konta.",true);
+  return;
+ }
+
+ await changeRole(name,true);
+
+ document.getElementById("adminUsername").value="";
+};
+
+document.getElementById("refreshAdmins").onclick=loadAdminUsers;
 
 /* EKSPORT PNG */
 
 async function fetchPixelsInArea(x1,y1,x2,y2){
-  const all=[];
-  let from=0;
-  while(true){
-    const {data,error}=await db.from("pixels")
-      .select("x,y,color")
-      .gte("x",x1).lte("x",x2)
-      .gte("y",y1).lte("y",y2)
-      .range(from,from+PAGE_SIZE-1);
-    if(error)throw error;
-    all.push(...(data||[]));
-    if(!data||data.length<PAGE_SIZE)break;
-    from+=PAGE_SIZE;
-  }
-  return all;
+
+ const all=[];
+ let from=0;
+
+ while(true){
+
+  const {data,error}=await db.from("pixels")
+   .select("x,y,color")
+   .gte("x",x1).lte("x",x2)
+   .gte("y",y1).lte("y",y2)
+   .range(from,from+PAGE_SIZE-1);
+
+  if(error)throw error;
+
+  all.push(...(data||[]));
+
+  if(!data||data.length<PAGE_SIZE)break;
+
+  from+=PAGE_SIZE;
+ }
+
+ return all;
 }
 
 function downloadCanvas(c,name){
-  c.toBlob(blob=>{
-    if(!blob)return;
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");
-    a.href=url;a.download=name;a.click();
-    URL.revokeObjectURL(url);
-  },"image/png");
+
+ c.toBlob(blob=>{
+
+  if(!blob)return;
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download=name;
+  a.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ },"image/png");
 }
 
 document.getElementById("exportSelection").onclick=async()=>{
-  if(!selection){
-    message("pngStatus","Najpierw zaznacz obszar na planszy.",true);
-    return;
-  }
-  try{
-    message("pngStatus","Przygotowywanie PNG...");
-    const {x,y,w,h}=selection;
-    const data=await fetchPixelsInArea(x,y,x+w-1,y+h-1);
-    const out=document.createElement("canvas");
-    out.width=w;out.height=h;
-    const c=out.getContext("2d");
-    c.fillStyle="#ffffff";c.fillRect(0,0,w,h);
-    data.forEach(p=>{
-      c.fillStyle=p.color;c.fillRect(p.x-x,p.y-y,1,1);
-    });
-    downloadCanvas(out,"pixel-world-zaznaczenie.png");
-    message("pngStatus","Gotowe — wyeksportowano zaznaczenie.");
-  }catch(err){
-    message("pngStatus",err.message,true);
-  }
+
+ if(!selection){
+  message("pngStatus","Zaznacz obszar na planszy.",true);
+  return;
+ }
+
+ try{
+
+  message("pngStatus","Przygotowywanie PNG...");
+
+  const {x,y,w,h}=selection;
+
+  const data=await fetchPixelsInArea(
+   x,y,x+w-1,y+h-1
+  );
+
+  const out=document.createElement("canvas");
+
+  out.width=w;
+  out.height=h;
+
+  const c=out.getContext("2d");
+
+  c.fillStyle="#fff";
+  c.fillRect(0,0,w,h);
+
+  data.forEach(p=>{
+   c.fillStyle=p.color;
+   c.fillRect(p.x-x,p.y-y,1,1);
+  });
+
+  downloadCanvas(out,"pixel-world-zaznaczenie.png");
+
+  message("pngStatus","Wyeksportowano zaznaczenie.");
+
+ }catch(e){
+
+  message("pngStatus",e.message,true);
+ }
 };
 
 document.getElementById("exportWorld").onclick=async()=>{
-  try{
-    message("pngStatus","Pobieranie pikseli całego świata. To może chwilę potrwać...");
-    const data=await fetchPixelsInArea(0,0,WORLD-1,WORLD-1);
-    const out=document.createElement("canvas");
-    out.width=WORLD;out.height=WORLD;
-    const c=out.getContext("2d");
-    c.fillStyle="#ffffff";c.fillRect(0,0,WORLD,WORLD);
-    data.forEach(p=>{
-      c.fillStyle=p.color;c.fillRect(p.x,p.y,1,1);
-    });
-    downloadCanvas(out,"pixel-world-caly-swiat.png");
-    message("pngStatus",`Gotowe — wyeksportowano ${data.length} pikseli.`);
-  }catch(err){
-    message("pngStatus",err.message,true);
-  }
+
+ try{
+
+  message("pngStatus","Pobieranie całego świata...");
+
+  const data=await fetchPixelsInArea(
+   0,0,WORLD-1,WORLD-1
+  );
+
+  const out=document.createElement("canvas");
+
+  out.width=WORLD;
+  out.height=WORLD;
+
+  const c=out.getContext("2d");
+
+  c.fillStyle="#fff";
+  c.fillRect(0,0,WORLD,WORLD);
+
+  data.forEach(p=>{
+   c.fillStyle=p.color;
+   c.fillRect(p.x,p.y,1,1);
+  });
+
+  downloadCanvas(out,"pixel-world-caly-swiat.png");
+
+  message("pngStatus",`Wyeksportowano ${data.length} pikseli.`);
+
+ }catch(e){
+
+  message("pngStatus",e.message,true);
+ }
 };
 
 /* START */
 
 window.addEventListener("resize",resizeCanvas);
+
 resizeCanvas();
 loadVisible();
 initAuth();
+
 </script>
 </body>
 </html>
