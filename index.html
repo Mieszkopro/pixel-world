@@ -3,732 +3,710 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PIXEL WORLD</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #10131c;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-header { padding: 18px; }
-
-h1 {
-  color: #55e69b;
-  font-size: 38px;
-}
-
-.panel {
-  max-width: 400px;
-  margin: 20px auto;
-  padding: 20px;
-  background: #202938;
-  border-radius: 12px;
-}
-
-input {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin: 10px 0;
-  border-radius: 7px;
-  border: 0;
-}
-
-button {
-  background: #55e69b;
-  border: 0;
-  padding: 12px 18px;
-  margin: 5px;
-  border-radius: 7px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-button:hover { background: #36c980; }
-
-.hidden { display: none; }
-
-#status, #info { color: #55e69b; }
-
-#toolbar {
-  margin: 12px auto;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-#zoomValue {
-  min-width: 65px;
-  color: #55e69b;
-  font-weight: bold;
-}
-
-#board {
-  display: block;
-  width: min(94vw, 750px);
-  height: min(94vw, 750px);
-  margin: 15px auto;
-  background: #222a36;
-  border: 2px solid #55e69b;
-  border-radius: 5px;
-  touch-action: none;
-  cursor: crosshair;
-}
-
-#help {
-  color: #aab6c8;
-  font-size: 13px;
-  padding: 0 15px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#10131b;color:#f5f5f5;font-family:Arial,sans-serif}
+header{padding:18px;text-align:center;background:#191e2b;border-bottom:1px solid #343b4d}
+header h1{margin:0;color:#78a9ff;letter-spacing:3px}
+main{max-width:1200px;margin:auto;padding:16px}
+.panel{background:#191e2b;border:1px solid #343b4d;border-radius:12px;padding:14px;margin-bottom:14px}
+input,button{padding:10px;border-radius:7px;border:1px solid #46516a;background:#252d3e;color:white}
+input{max-width:100%}
+button{cursor:pointer;background:#3569bd;border:0;margin:3px}
+button:hover{background:#477fd7}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#auth{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#board{width:100%;height:620px;display:block;background:#fff;border-radius:8px;touch-action:none;cursor:crosshair}
+#status{color:#a8c8ff;font-size:14px;margin-top:8px}
+#details{line-height:1.7;overflow-wrap:anywhere}
+#details strong{color:#8eb8ff}
+.small{font-size:13px;color:#aab3c5}
+input[type=color]{width:55px;height:40px;padding:3px}
+input[type=file]{max-width:260px}
+h2{font-size:18px;margin:0 0 12px}
+#selectionInfo{color:#a8c8ff}
 </style>
 </head>
-
 <body>
-
-<header>
-  <h1>PIXEL WORLD</h1>
-  <p>Jedna plansza. Miliony pikseli. Twoje miejsce!</p>
-</header>
-
-<div class="panel" id="auth">
-  <h2>Twoje konto</h2>
-
-  <input id="email" type="email" placeholder="Twój email">
-  <input id="password" type="password" placeholder="Hasło (minimum 6 znaków)">
-
-  <button onclick="register()">Zarejestruj się</button>
-  <button onclick="login()">Zaloguj się</button>
-
-  <p id="status"></p>
-</div>
-
-<div id="account" class="hidden">
-  <p id="welcome"></p>
-  <button onclick="logout()">Wyloguj się</button>
-</div>
-
+<header><h1>PIXEL WORLD</h1></header>
 <main>
-  <h2>Plansza 2000 × 2000</h2>
 
-  <div id="toolbar">
-    <button onclick="zoomIn()">＋ Przybliż</button>
-    <button onclick="zoomOut()">－ Oddal</button>
-    <button onclick="resetCamera()">Reset widoku</button>
-    <span id="zoomValue">100%</span>
+<div class="panel">
+  <h2>Konto</h2>
+  <div id="auth">
+    <input id="email" type="email" placeholder="E-mail">
+    <input id="password" type="password" placeholder="Hasło">
+    <button id="register">Rejestracja</button>
+    <button id="login">Zaloguj</button>
+    <button id="logout" hidden>Wyloguj</button>
   </div>
+  <p id="accountInfo" class="small">Nie jesteś zalogowany.</p>
+</div>
 
+<div class="panel">
+  <h2>Malowanie</h2>
+  <div class="row">
+    <label>Kolor:</label>
+    <input id="color" type="color" value="#ff3333">
+    <button id="paint">Pomaluj zaznaczenie</button>
+    <button id="clearSelection">Odznacz</button>
+  </div>
+  <p class="small">Kliknij wolne pole, aby je zaznaczyć. Przeciągnij myszą, aby zaznaczyć obszar. Maksymalny rozmiar: 50 × 50.</p>
+  <p id="selectionInfo">Zaznaczenie: 1 × 1</p>
+</div>
+
+<div class="panel">
+  <h2>Import obrazu PNG</h2>
+  <div class="row">
+    <input id="pngFile" type="file" accept="image/png,image/*">
+    <button id="importPng">Zamień obraz na piksele</button>
+  </div>
+  <p class="small">Obraz zostanie dopasowany do maksymalnego rozmiaru 50 × 50 pikseli i umieszczony od lewego górnego rogu zaznaczenia. Przezroczyste piksele zostaną pominięte. Zajęte pola nie zostaną zmienione.</p>
+</div>
+
+<div class="panel">
+  <h2>Plansza 2000 × 2000</h2>
+  <div class="row">
+    <button id="zoomIn">Powiększ +</button>
+    <button id="zoomOut">Pomniejsz −</button>
+    <button id="resetView">Widok początkowy</button>
+    <button id="exportSelection">Pobierz zaznaczenie PNG</button>
+    <button id="exportWorld">Pobierz całą planszę PNG</button>
+  </div>
+  <p class="small">Przytrzymaj spację i przeciągnij, aby przesuwać planszę. Kółko myszy przybliża i oddala. Kliknięcie zajętego piksela pokazuje jego autora.</p>
   <canvas id="board"></canvas>
+  <div id="status">Łączenie z planszą...</div>
+</div>
 
-  <p id="info">Zaloguj się, aby wybierać piksele.</p>
+<div class="panel">
+  <h2>Informacje o pikselu</h2>
+  <div id="details" class="small">Kliknij piksel na planszy, aby zobaczyć jego informacje.</div>
+</div>
 
-  <p>Maksymalny obszar: 10 × 10 pikseli</p>
-
-  <button onclick="resetSelection()">Wyczyść wybór</button>
-
-  <p id="help">
-    Kliknij, aby wybrać piksel. Przeciągnij, aby zaznaczyć obszar.
-    Przytrzymaj SPACJĘ i przeciągnij, aby przesunąć planszę.
-    Kółko myszy przybliża i oddala.
-  </p>
 </main>
 
 <script>
-
-// =====================================
-// SUPABASE
-// =====================================
-
 const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_SXw40GL7ZqeB-Phd7-WALQ_hEB5w9Pu";
-
 const SITE_URL = "https://mieszkopro.github.io/pixel-world/";
 
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// =====================================
-// ELEMENTY
-// =====================================
-
-const authBox = document.getElementById("auth");
-const accountBox = document.getElementById("account");
-const statusText = document.getElementById("status");
-const welcome = document.getElementById("welcome");
-const info = document.getElementById("info");
-
+const WORLD = 2000;
+const MAX_SELECT = 50;
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
 
-const WORLD_SIZE = 2000;
-
-// =====================================
-// UŻYTKOWNIK
-// =====================================
-
-let currentUser = null;
-
-async function register() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if (!email || password.length < 6) {
-    statusText.textContent = "Wpisz email i hasło (minimum 6 znaków).";
-    return;
-  }
-
-  statusText.textContent = "Tworzenie konta...";
-
-  const { data, error } = await client.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: SITE_URL
-    }
-  });
-
-  if (error) {
-    statusText.textContent = error.message;
-    return;
-  }
-
-  statusText.textContent = data.session
-    ? "Konto utworzone! Możesz korzystać ze strony."
-    : "Konto utworzone! Sprawdź email i kliknij link weryfikacyjny.";
-}
-
-async function login() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if (!email || !password) {
-    statusText.textContent = "Wpisz email i hasło.";
-    return;
-  }
-
-  statusText.textContent = "Logowanie...";
-
-  const { error } = await client.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  statusText.textContent = error
-    ? error.message
-    : "Zalogowano!";
-}
-
-async function logout() {
-  const { error } = await client.auth.signOut();
-
-  if (error) {
-    info.textContent = error.message;
-  }
-}
-
-function showUser(user) {
-  currentUser = user;
-
-  authBox.classList.add("hidden");
-  accountBox.classList.remove("hidden");
-
-  welcome.textContent = "Zalogowano jako: " + user.email;
-  info.textContent = "Wybierz piksel na planszy.";
-
-  draw();
-}
-
-function showGuest() {
-  currentUser = null;
-
-  authBox.classList.remove("hidden");
-  accountBox.classList.add("hidden");
-
-  info.textContent = "Zaloguj się, aby wybierać piksele.";
-
-  resetSelection();
-}
-
-// =====================================
-// SESJA SUPABASE
-// =====================================
-
-client.auth.onAuthStateChange((event, session) => {
-  if (session?.user) {
-    showUser(session.user);
-  } else {
-    showGuest();
-  }
-});
-
-client.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    statusText.textContent = error.message;
-    return;
-  }
-
-  if (data.session?.user) {
-    showUser(data.session.user);
-  } else {
-    showGuest();
-  }
-});
-
-// =====================================
-// KAMERA
-// =====================================
-
-let camera = {
-  x: 0,
-  y: 0,
-  zoom: 0.325
-};
-
-const MIN_ZOOM = 0.08;
-const MAX_ZOOM = 40;
-
-let canvasWidth = 0;
-let canvasHeight = 0;
-let dpr = 1;
-
-let start = null;
-let end = null;
-
-let selecting = false;
+let user = null;
+let pixels = new Map();
+let scale = 0.25;
+let camX = 0;
+let camY = 0;
+let selection = {x:1000,y:1000,w:1,h:1};
+let dragging = false;
 let panning = false;
-let spacePressed = false;
-
+let spaceDown = false;
+let startPoint = null;
 let lastPointer = null;
+let channel = null;
+let loadTimer = null;
+let loadedBounds = "";
 
-function resizeCanvas() {
+function key(x,y){return `${x},${y}`}
+
+function setStatus(message){
+  document.getElementById("status").textContent = message;
+}
+
+function updateSelectionInfo(){
+  document.getElementById("selectionInfo").textContent =
+    `Zaznaczenie: ${selection.w} × ${selection.h} | X: ${selection.x}, Y: ${selection.y}`;
+}
+
+function resizeCanvas(){
   const rect = canvas.getBoundingClientRect();
-
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  canvasWidth = rect.width;
-  canvasHeight = rect.height;
-
-  canvas.width = Math.round(canvasWidth * dpr);
-  canvas.height = Math.round(canvasHeight * dpr);
-
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width*dpr);
+  canvas.height = Math.round(rect.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   draw();
 }
 
-new ResizeObserver(resizeCanvas).observe(canvas);
-
-// =====================================
-// ZOOM
-// =====================================
-
-function zoomAt(newZoom, screenX, screenY) {
-  const worldX = camera.x + screenX / camera.zoom;
-  const worldY = camera.y + screenY / camera.zoom;
-
-  newZoom = Math.max(
-    MIN_ZOOM,
-    Math.min(MAX_ZOOM, newZoom)
-  );
-
-  camera.zoom = newZoom;
-
-  camera.x = worldX - screenX / newZoom;
-  camera.y = worldY - screenY / newZoom;
-
-  clampCamera();
-
-  draw();
-  updateZoomText();
-}
-
-function zoomIn() {
-  zoomAt(
-    camera.zoom * 1.5,
-    canvasWidth / 2,
-    canvasHeight / 2
-  );
-}
-
-function zoomOut() {
-  zoomAt(
-    camera.zoom / 1.5,
-    canvasWidth / 2,
-    canvasHeight / 2
-  );
-}
-
-function resetCamera() {
-  camera.zoom = Math.min(
-    canvasWidth / WORLD_SIZE,
-    canvasHeight / WORLD_SIZE
-  );
-
-  camera.x = 0;
-  camera.y = 0;
-
-  draw();
-  updateZoomText();
-}
-
-function updateZoomText() {
-  document.getElementById("zoomValue").textContent =
-    Math.round(camera.zoom * 100) + "%";
-}
-
-function clampCamera() {
-  const visibleWidth = canvasWidth / camera.zoom;
-  const visibleHeight = canvasHeight / camera.zoom;
-
-  camera.x = Math.max(
-    -visibleWidth * 0.5,
-    Math.min(WORLD_SIZE - visibleWidth * 0.5, camera.x)
-  );
-
-  camera.y = Math.max(
-    -visibleHeight * 0.5,
-    Math.min(WORLD_SIZE - visibleHeight * 0.5, camera.y)
-  );
-}
-
-// =====================================
-// WSPÓŁRZĘDNE PIKSELI
-// =====================================
-
-function getPixel(screenX, screenY) {
+function screenToWorld(sx,sy){
   return {
-    x: Math.floor(camera.x + screenX / camera.zoom),
-    y: Math.floor(camera.y + screenY / camera.zoom)
+    x:Math.floor((sx-camX)/scale),
+    y:Math.floor((sy-camY)/scale)
   };
 }
 
-function getScreenPosition(e) {
-  const rect = canvas.getBoundingClientRect();
-
-  return {
-    x: e.clientX - rect.left,
-    y: e.clientY - rect.top
-  };
+function getMousePosition(e){
+  const r = canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
 }
 
-// =====================================
-// RYSOWANIE
-// =====================================
+function clampSelection(anchor,point){
+  const ax = Math.max(0,Math.min(WORLD-1,anchor.x));
+  const ay = Math.max(0,Math.min(WORLD-1,anchor.y));
+  const px = Math.max(0,Math.min(WORLD-1,point.x));
+  const py = Math.max(0,Math.min(WORLD-1,point.y));
 
-function draw() {
-  if (!canvasWidth || !canvasHeight) return;
+  const x = Math.min(ax,px);
+  const y = Math.min(ay,py);
+  const right = Math.min(Math.max(ax,px),x+MAX_SELECT-1);
+  const bottom = Math.min(Math.max(ay,py),y+MAX_SELECT-1);
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {x,y,w:right-x+1,h:bottom-y+1};
+}
 
-  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+function draw(){
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
 
-  ctx.fillStyle = "#222a36";
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#ffffff";
+  ctx.fillRect(0,0,w,h);
 
-  const left = -camera.x * camera.zoom;
-  const top = -camera.y * camera.zoom;
+  // Granice świata.
+  ctx.fillStyle="#e9edf4";
+  ctx.fillRect(camX,camY,WORLD*scale,WORLD*scale);
 
-  const right = (WORLD_SIZE - camera.x) * camera.zoom;
-  const bottom = (WORLD_SIZE - camera.y) * camera.zoom;
+  // Widoczne piksele.
+  for(const p of pixels.values()){
+    const sx=camX+p.x*scale;
+    const sy=camY+p.y*scale;
 
-  ctx.save();
+    if(sx+scale<0 || sy+scale<0 || sx>w || sy>h) continue;
 
-  ctx.beginPath();
-  ctx.rect(
-    Math.max(0, left),
-    Math.max(0, top),
-    Math.max(0, Math.min(canvasWidth, right) - Math.max(0, left)),
-    Math.max(0, Math.min(canvasHeight, bottom) - Math.max(0, top))
-  );
-
-  ctx.clip();
-
-  // SIATKA
-
-  let step = 100;
-
-  if (camera.zoom >= 4) {
-    step = 1;
-  } else if (camera.zoom >= 0.4) {
-    step = 10;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(sx,sy,Math.max(scale,0.5),Math.max(scale,0.5));
   }
 
-  const startX = Math.max(
-    0,
-    Math.floor(camera.x / step) * step
-  );
+  // Siatka tylko przy dużym powiększeniu.
+  if(scale>=8){
+    ctx.strokeStyle="rgba(0,0,0,.2)";
+    ctx.lineWidth=1;
+    const step=scale;
+    const left=Math.max(0,Math.floor(-camX/step));
+    const top=Math.max(0,Math.floor(-camY/step));
+    const right=Math.min(WORLD,Math.ceil((w-camX)/step));
+    const bottom=Math.min(WORLD,Math.ceil((h-camY)/step));
 
-  const startY = Math.max(
-    0,
-    Math.floor(camera.y / step) * step
-  );
-
-  const endX = Math.min(
-    WORLD_SIZE,
-    camera.x + canvasWidth / camera.zoom
-  );
-
-  const endY = Math.min(
-    WORLD_SIZE,
-    camera.y + canvasHeight / camera.zoom
-  );
-
-  ctx.beginPath();
-
-  for (let x = startX; x <= endX; x += step) {
-    const sx = (x - camera.x) * camera.zoom;
-
-    ctx.moveTo(sx, 0);
-    ctx.lineTo(sx, canvasHeight);
+    ctx.beginPath();
+    for(let x=left;x<=right;x++){
+      ctx.moveTo(camX+x*step,camY+top*step);
+      ctx.lineTo(camX+x*step,camY+bottom*step);
+    }
+    for(let y=top;y<=bottom;y++){
+      ctx.moveTo(camX+left*step,camY+y*step);
+      ctx.lineTo(camX+right*step,camY+y*step);
+    }
+    ctx.stroke();
   }
 
-  for (let y = startY; y <= endY; y += step) {
-    const sy = (y - camera.y) * camera.zoom;
-
-    ctx.moveTo(0, sy);
-    ctx.lineTo(canvasWidth, sy);
-  }
-
-  ctx.strokeStyle = step === 1 ? "#526174" : "#354052";
-  ctx.lineWidth = step === 1 ? 0.7 : 1;
-  ctx.stroke();
-
-  // ZAZNACZENIE
-
-  if (start && end) {
-    const x1 = Math.min(start.x, end.x);
-    const y1 = Math.min(start.y, end.y);
-
-    const x2 = Math.max(start.x, end.x);
-    const y2 = Math.max(start.y, end.y);
-
-    const screenX = (x1 - camera.x) * camera.zoom;
-    const screenY = (y1 - camera.y) * camera.zoom;
-
-    const width = (x2 - x1 + 1) * camera.zoom;
-    const height = (y2 - y1 + 1) * camera.zoom;
-
-    ctx.fillStyle = "rgba(85,230,155,0.5)";
-    ctx.fillRect(screenX, screenY, width, height);
-
-    ctx.strokeStyle = "#55e69b";
-    ctx.lineWidth = 2;
-
-    ctx.strokeRect(screenX, screenY, width, height);
-  }
-
-  ctx.restore();
-
-  // GRANICA PLANSZY
-
-  ctx.strokeStyle = "#55e69b";
-  ctx.lineWidth = 2;
-
+  // Zaznaczenie.
+  ctx.strokeStyle="#087cff";
+  ctx.lineWidth=2;
+  ctx.setLineDash([6,4]);
   ctx.strokeRect(
-    left,
-    top,
-    WORLD_SIZE * camera.zoom,
-    WORLD_SIZE * camera.zoom
+    camX+selection.x*scale,
+    camY+selection.y*scale,
+    selection.w*scale,
+    selection.h*scale
   );
+  ctx.setLineDash([]);
 
-  updateSelectionInfo();
+  // Ramka świata.
+  ctx.strokeStyle="#777";
+  ctx.lineWidth=2;
+  ctx.strokeRect(camX,camY,WORLD*scale,WORLD*scale);
 }
 
-// =====================================
-// INFORMACJE
-// =====================================
-
-function updateSelectionInfo() {
-  if (!start || !end) return;
-
-  const x = Math.min(start.x, end.x);
-  const y = Math.min(start.y, end.y);
-
-  const width = Math.abs(end.x - start.x) + 1;
-  const height = Math.abs(end.y - start.y) + 1;
-
-  info.textContent =
-    `Piksel: X ${x}, Y ${y} | Wybrano: ${width} × ${height} pikseli`;
+function scheduleLoad(){
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(loadVisiblePixels,250);
 }
 
-// =====================================
-// MYSZ I DOTYK
-// =====================================
+async function loadVisiblePixels(){
+  if(!db) return;
 
-canvas.addEventListener("contextmenu", e => {
-  e.preventDefault();
-});
+  const rect=canvas.getBoundingClientRect();
+  const minX=Math.max(0,Math.floor(-camX/scale));
+  const minY=Math.max(0,Math.floor(-camY/scale));
+  const maxX=Math.min(WORLD-1,Math.ceil((rect.width-camX)/scale));
+  const maxY=Math.min(WORLD-1,Math.ceil((rect.height-camY)/scale));
 
-canvas.addEventListener("pointerdown", e => {
-  const pos = getScreenPosition(e);
+  if(minX>maxX || minY>maxY) return;
 
-  lastPointer = pos;
+  const bounds=`${minX},${minY},${maxX},${maxY}`;
+  if(bounds===loadedBounds) return;
+  loadedBounds=bounds;
 
-  if (
-    e.button === 2 ||
-    e.button === 1 ||
-    spacePressed
-  ) {
-    panning = true;
-    canvas.style.cursor = "grabbing";
-  } else {
-    if (!currentUser) {
-      info.textContent = "Zaloguj się, aby wybierać piksele.";
-      lastPointer = null;
-      return;
+  setStatus("Ładowanie widocznych pikseli...");
+
+  let from=0;
+  let received=0;
+
+  try{
+    while(true){
+      const {data,error}=await db
+        .from("pixels")
+        .select("x,y,color,email,edited_at")
+        .gte("x",minX).lte("x",maxX)
+        .gte("y",minY).lte("y",maxY)
+        .range(from,from+999);
+
+      if(error) throw error;
+
+      for(const p of data){
+        pixels.set(key(p.x,p.y),p);
+      }
+
+      received+=data.length;
+      if(data.length<1000) break;
+      from+=1000;
     }
 
-    const pixel = getPixel(pos.x, pos.y);
-
-    if (
-      pixel.x < 0 ||
-      pixel.y < 0 ||
-      pixel.x >= WORLD_SIZE ||
-      pixel.y >= WORLD_SIZE
-    ) {
-      lastPointer = null;
-      return;
-    }
-
-    start = pixel;
-    end = pixel;
-
-    selecting = true;
-  }
-
-  canvas.setPointerCapture(e.pointerId);
-  draw();
-});
-
-canvas.addEventListener("pointermove", e => {
-  if (!lastPointer) return;
-
-  const pos = getScreenPosition(e);
-
-  if (panning) {
-    const dx = pos.x - lastPointer.x;
-    const dy = pos.y - lastPointer.y;
-
-    camera.x -= dx / camera.zoom;
-    camera.y -= dy / camera.zoom;
-
-    clampCamera();
-
-    lastPointer = pos;
-
+    setStatus(`Plansza gotowa. Załadowano ${received} pikseli w tym widoku.`);
     draw();
+  }catch(error){
+    loadedBounds="";
+    setStatus("Błąd ładowania: "+error.message);
+  }
+}
+
+function showPixel(p){
+  document.getElementById("details").innerHTML=`
+    <strong>Współrzędne:</strong> X: ${p.x}, Y: ${p.y}<br>
+    <strong>Kolor:</strong> ${p.color}<br>
+    <strong>Autor:</strong> ${escapeHTML(p.email)}<br>
+    <strong>Ostatnia edycja:</strong> ${new Date(p.edited_at).toLocaleString("pl-PL")}<br>
+    <strong>Status:</strong> Zajęty – nie można go zamalować.
+  `;
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  canvas.setPointerCapture(e.pointerId);
+  const pos=getMousePosition(e);
+  lastPointer=pos;
+
+  if(spaceDown || e.button===1 || e.button===2){
+    panning=true;
     return;
   }
 
-  if (!selecting || !start) return;
+  const world=screenToWorld(pos.x,pos.y);
+  if(world.x<0 || world.y<0 || world.x>=WORLD || world.y>=WORLD) return;
 
-  const pixel = getPixel(pos.x, pos.y);
+  const existing=pixels.get(key(world.x,world.y));
+  if(existing){
+    showPixel(existing);
+    return;
+  }
 
-  const newX = Math.max(0, Math.min(WORLD_SIZE - 1, pixel.x));
-  const newY = Math.max(0, Math.min(WORLD_SIZE - 1, pixel.y));
-
-  end = {
-    x: Math.max(start.x - 9, Math.min(start.x + 9, newX)),
-    y: Math.max(start.y - 9, Math.min(start.y + 9, newY))
-  };
-
+  dragging=true;
+  startPoint=world;
+  selection={x:world.x,y:world.y,w:1,h:1};
+  updateSelectionInfo();
   draw();
 });
 
-function stopPointer(e) {
-  selecting = false;
-  panning = false;
-  lastPointer = null;
+canvas.addEventListener("pointermove",e=>{
+  const pos=getMousePosition(e);
 
-  canvas.style.cursor = "crosshair";
-
-  if (e && canvas.hasPointerCapture(e.pointerId)) {
-    canvas.releasePointerCapture(e.pointerId);
+  if(panning && lastPointer){
+    camX+=pos.x-lastPointer.x;
+    camY+=pos.y-lastPointer.y;
+    lastPointer=pos;
+    loadedBounds="";
+    draw();
+    scheduleLoad();
+    return;
   }
 
-  draw();
-}
+  if(dragging && startPoint){
+    const world=screenToWorld(pos.x,pos.y);
+    selection=clampSelection(startPoint,world);
+    updateSelectionInfo();
+    draw();
+  }
+});
 
-canvas.addEventListener("pointerup", stopPointer);
-canvas.addEventListener("pointercancel", stopPointer);
+canvas.addEventListener("pointerup",()=>{
+  dragging=false;
+  panning=false;
+  lastPointer=null;
+});
 
-// =====================================
-// KÓŁKO MYSZY
-// =====================================
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
 
-canvas.addEventListener("wheel", e => {
+canvas.addEventListener("wheel",e=>{
   e.preventDefault();
+  const pos=getMousePosition(e);
+  const before=screenToWorld(pos.x,pos.y);
+  const factor=e.deltaY<0?1.2:1/1.2;
+  scale=Math.max(0.15,Math.min(40,scale*factor));
+  camX=pos.x-before.x*scale;
+  camY=pos.y-before.y*scale;
+  loadedBounds="";
+  draw();
+  scheduleLoad();
+},{passive:false});
 
-  const pos = getScreenPosition(e);
-
-  const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
-
-  zoomAt(
-    camera.zoom * factor,
-    pos.x,
-    pos.y
-  );
-}, { passive: false });
-
-// =====================================
-// SPACJA - PRZESUWANIE
-// =====================================
-
-document.addEventListener("keydown", e => {
-  if (
-    e.code === "Space" &&
-    !e.repeat &&
-    !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
-  ) {
-    spacePressed = true;
+window.addEventListener("keydown",e=>{
+  if(e.code==="Space" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){
+    spaceDown=true;
     e.preventDefault();
   }
 });
+window.addEventListener("keyup",e=>{
+  if(e.code==="Space") spaceDown=false;
+});
 
-document.addEventListener("keyup", e => {
-  if (e.code === "Space") {
-    spacePressed = false;
+document.getElementById("zoomIn").onclick=()=>{
+  const r=canvas.getBoundingClientRect();
+  const cx=r.width/2,cy=r.height/2;
+  const before=screenToWorld(cx,cy);
+  scale=Math.min(40,scale*1.5);
+  camX=cx-before.x*scale;
+  camY=cy-before.y*scale;
+  loadedBounds="";
+  draw();scheduleLoad();
+};
+
+document.getElementById("zoomOut").onclick=()=>{
+  const r=canvas.getBoundingClientRect();
+  const cx=r.width/2,cy=r.height/2;
+  const before=screenToWorld(cx,cy);
+  scale=Math.max(.15,scale/1.5);
+  camX=cx-before.x*scale;
+  camY=cy-before.y*scale;
+  loadedBounds="";
+  draw();scheduleLoad();
+};
+
+document.getElementById("resetView").onclick=()=>{
+  const r=canvas.getBoundingClientRect();
+  scale=.25;
+  camX=(r.width-WORLD*scale)/2;
+  camY=(r.height-WORLD*scale)/2;
+  loadedBounds="";
+  draw();scheduleLoad();
+};
+
+document.getElementById("clearSelection").onclick=()=>{
+  selection={x:1000,y:1000,w:1,h:1};
+  updateSelectionInfo();draw();
+};
+
+async function sendPixels(items){
+  if(!user){
+    alert("Najpierw zaloguj się.");
+    return;
   }
-});
+  if(!items.length){
+    alert("Brak pikseli do namalowania.");
+    return;
+  }
 
-window.addEventListener("blur", () => {
-  spacePressed = false;
-});
+  setStatus("Zapisywanie pikseli...");
 
-// =====================================
-// RESET WYBORU
-// =====================================
+  const {data,error}=await db.rpc("paint_pixels",{p_pixels:items});
 
-function resetSelection() {
-  start = null;
-  end = null;
+  if(error){
+    setStatus("Błąd zapisu: "+error.message);
+    alert("Nie udało się zapisać pikseli: "+error.message);
+    return;
+  }
 
-  draw();
-
-  info.textContent = currentUser
-    ? "Wybierz piksel na planszy."
-    : "Zaloguj się, aby wybierać piksele.";
+  setStatus(`Zapisano ${data} nowych pikseli. Zajęte pola zostały pominięte.`);
+  loadedBounds="";
+  await loadVisiblePixels();
 }
 
-// =====================================
-// START
-// =====================================
+document.getElementById("paint").onclick=async()=>{
+  const color=document.getElementById("color").value;
+  const items=[];
 
-resizeCanvas();
-updateZoomText();
+  for(let y=selection.y;y<selection.y+selection.h;y++){
+    for(let x=selection.x;x<selection.x+selection.w;x++){
+      items.push({x,y,color});
+    }
+  }
 
+  await sendPixels(items);
+};
+
+document.getElementById("importPng").onclick=async()=>{
+  const file=document.getElementById("pngFile").files[0];
+  if(!file){
+    alert("Wybierz obraz.");
+    return;
+  }
+
+  if(!user){
+    alert("Najpierw zaloguj się.");
+    return;
+  }
+
+  try{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+
+    img.onload=async()=>{
+      try{
+        const ratio=Math.min(50/img.width,50/img.height,1);
+        const width=Math.max(1,Math.floor(img.width*ratio));
+        const height=Math.max(1,Math.floor(img.height*ratio));
+
+        const temp=document.createElement("canvas");
+        temp.width=width;
+        temp.height=height;
+
+        const tctx=temp.getContext("2d",{willReadFrequently:true});
+        tctx.clearRect(0,0,width,height);
+        tctx.drawImage(img,0,0,width,height);
+
+        const imageData=tctx.getImageData(0,0,width,height);
+        const items=[];
+
+        for(let y=0;y<height;y++){
+          for(let x=0;x<width;x++){
+            const i=(y*width+x)*4;
+            const r=imageData.data[i];
+            const g=imageData.data[i+1];
+            const b=imageData.data[i+2];
+            const a=imageData.data[i+3];
+
+            if(a<128) continue;
+
+            const color="#"+[r,g,b].map(v=>v.toString(16).padStart(2,"0")).join("");
+            const px=selection.x+x;
+            const py=selection.y+y;
+
+            if(px<WORLD && py<WORLD){
+              items.push({x:px,y:py,color});
+            }
+          }
+        }
+
+        URL.revokeObjectURL(url);
+
+        if(items.length===0){
+          alert("Obraz nie zawiera widocznych pikseli.");
+          return;
+        }
+
+        await sendPixels(items);
+      }catch(err){
+        URL.revokeObjectURL(url);
+        alert("Błąd obrazu: "+err.message);
+      }
+    };
+
+    img.onerror=()=>{
+      URL.revokeObjectURL(url);
+      alert("Nie udało się odczytać obrazu.");
+    };
+
+    img.src=url;
+  }catch(error){
+    alert(error.message);
+  }
+};
+
+async function getAllPixels(){
+  const all=[];
+  let from=0;
+
+  while(true){
+    const {data,error}=await db
+      .from("pixels")
+      .select("x,y,color,email,edited_at")
+      .order("x",{ascending:true})
+      .range(from,from+999);
+
+    if(error) throw error;
+
+    all.push(...data);
+    if(data.length<1000) break;
+    from+=1000;
+  }
+
+  return all;
+}
+
+function downloadCanvas(c,name){
+  c.toBlob(blob=>{
+    if(!blob){
+      alert("Nie udało się utworzyć PNG.");
+      return;
+    }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download=name;
+    a.click();
+    URL.revokeObjectURL(url);
+  },"image/png");
+}
+
+document.getElementById("exportSelection").onclick=()=>{
+  const c=document.createElement("canvas");
+  c.width=selection.w;
+  c.height=selection.h;
+  const cctx=c.getContext("2d");
+
+  cctx.fillStyle="#ffffff";
+  cctx.fillRect(0,0,c.width,c.height);
+
+  for(let y=0;y<selection.h;y++){
+    for(let x=0;x<selection.w;x++){
+      const p=pixels.get(key(selection.x+x,selection.y+y));
+      if(p){
+        cctx.fillStyle=p.color;
+        cctx.fillRect(x,y,1,1);
+      }
+    }
+  }
+
+  downloadCanvas(c,"pixel-world-zaznaczenie.png");
+};
+
+document.getElementById("exportWorld").onclick=async()=>{
+  try{
+    setStatus("Pobieranie pikseli do eksportu...");
+    const all=await getAllPixels();
+
+    const c=document.createElement("canvas");
+    c.width=WORLD;
+    c.height=WORLD;
+    const cctx=c.getContext("2d");
+
+    cctx.fillStyle="#ffffff";
+    cctx.fillRect(0,0,WORLD,WORLD);
+
+    for(const p of all){
+      cctx.fillStyle=p.color;
+      cctx.fillRect(p.x,p.y,1,1);
+    }
+
+    downloadCanvas(c,"pixel-world.png");
+    setStatus(`Eksport gotowy. Piksele na planszy: ${all.length}.`);
+  }catch(error){
+    alert("Błąd eksportu: "+error.message);
+    setStatus("Błąd eksportu.");
+  }
+};
+
+// Logowanie i rejestracja.
+async function refreshAuth(){
+  const {data}=await db.auth.getSession();
+  user=data.session?.user||null;
+  updateAuthUI();
+}
+
+function updateAuthUI(){
+  document.getElementById("logout").hidden=!user;
+  document.getElementById("login").hidden=!!user;
+  document.getElementById("register").hidden=!!user;
+  document.getElementById("email").hidden=!!user;
+  document.getElementById("password").hidden=!!user;
+
+  document.getElementById("accountInfo").textContent=user
+    ? "Zalogowano jako: "+user.email
+    : "Nie jesteś zalogowany.";
+
+  document.getElementById("paint").disabled=!user;
+  document.getElementById("importPng").disabled=!user;
+}
+
+document.getElementById("register").onclick=async()=>{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!email||password.length<6){
+    alert("Wpisz e-mail i hasło (minimum 6 znaków).");
+    return;
+  }
+
+  const {error}=await db.auth.signUp({
+    email,password,
+    options:{emailRedirectTo:SITE_URL}
+  });
+
+  if(error) alert(error.message);
+  else alert("Konto utworzone. Jeśli masz włączone potwierdzanie e-maila, sprawdź swoją skrzynkę.");
+};
+
+document.getElementById("login").onclick=async()=>{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error) alert(error.message);
+};
+
+document.getElementById("logout").onclick=async()=>{
+  await db.auth.signOut();
+};
+
+db.auth.onAuthStateChange((_event,session)=>{
+  user=session?.user||null;
+  updateAuthUI();
+});
+
+async function startRealtime(){
+  if(channel) return;
+
+  channel=db.channel("pixel-world-live")
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"pixels"
+    },payload=>{
+      const p=payload.new;
+      pixels.set(key(p.x,p.y),p);
+      draw();
+    })
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED"){
+        setStatus("Połączono z planszą na żywo.");
+      }
+    });
+}
+
+async function init(){
+  await refreshAuth();
+  resizeCanvas();
+
+  const r=canvas.getBoundingClientRect();
+  camX=(r.width-WORLD*scale)/2;
+  camY=(r.height-WORLD*scale)/2;
+
+  draw();
+  await startRealtime();
+  await loadVisiblePixels();
+  updateSelectionInfo();
+}
+
+window.addEventListener("resize",()=>{
+  resizeCanvas();
+  loadedBounds="";
+  scheduleLoad();
+});
+
+init();
 </script>
-
 </body>
 </html>
