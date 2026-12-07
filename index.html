@@ -81,29 +81,19 @@ main{padding:9px}
 
 <form id="registerForm">
 <h3>Rejestracja</h3>
-
 <input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required>
-
 <input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required>
-
 <input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required>
-
 <div id="registerCaptcha" class="captcha-slot"></div>
-
 <button type="submit">Utwórz konto</button>
-
 <small>Nick: litery, cyfry i znak _.</small>
 </form>
 
 <form id="loginForm">
 <h3>Logowanie</h3>
-
 <input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required>
-
 <input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required>
-
 <div id="loginCaptcha" class="captcha-slot"></div>
-
 <button type="submit">Zaloguj się</button>
 </form>
 
@@ -142,6 +132,7 @@ Kliknij puste pole, aby zaznaczyć obszar. Przeciągnij, aby zaznaczyć prostok�
 Ctrl + klik zaznacza pojedyncze piksele.
 Spacja + przeciąganie przesuwa planszę.
 Kółko myszy przybliża/oddala.
+Plansza odświeża się automatycznie.
 </div>
 
 <div id="selectionInfo">Nie zaznaczono obszaru.</div>
@@ -241,7 +232,7 @@ Administrator może zmieniać i usuwać wszystkie piksele oraz zarządzać rolam
 /* ================= CONFIG ================= */
 
 const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_SXw40GL7ZqeB-Phd7-WALQ_hEB5w9Pu";
+const SUPABASE_KEY = "sb_publishable_SXw40GL7Zqe-Phd7-WALQ_hEB5w9Pu";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGkNClgLVZbuCnwx";
 
 const SITE_URL = "https://mieszkopro.github.io/pixel-world/";
@@ -282,6 +273,10 @@ let moving=false;
 let lastPointer=null;
 let loadTimer=null;
 
+let boardRefreshTimer=null;
+let accountRefreshTimer=null;
+let loadingVisible=false;
+
 let registerToken="";
 let loginToken="";
 
@@ -319,11 +314,6 @@ function setAuthMessage(t,e=false){
 function renderCaptchas(){
 
  if(captchaReady||!window.turnstile)return;
-
- if(TURNSTILE_SITE_KEY.startsWith("YOUR_")){
-  setAuthMessage("Uzupełnij Sitekey Cloudflare w konfiguracji.",true);
-  return;
- }
 
  try{
 
@@ -825,7 +815,7 @@ function makeSelection(x1,y1,x2,y2){
 function showPixelInfo(p){
 
  document.getElementById("pixelInfo").textContent=
-  `Autor: ${p.nickname||"Nieznany"} | E-mail: ${p.email||"brak danych"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
+  `Autor: ${p.nickname||"Nieznany"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
 
 }
 
@@ -864,21 +854,16 @@ canvas.addEventListener("pointerdown",e=>{
 
  }
 
- const existing=getPixel(p.x,p.y);
-
- if(existing){
-
-  showPixelInfo(existing);
-  selection=null;
-  multiSelection.clear();
-  draw();
-  return;
-
- }
+ // Kliknięcie istniejącego piksela pokazuje informacje.
+ // Przeciąganie pozwala jednak zaznaczyć także istniejące piksele.
 
  multiSelection.clear();
  pointerStart=p;
  selection={x:p.x,y:p.y,w:1,h:1};
+
+ const existing=getPixel(p.x,p.y);
+ if(existing)showPixelInfo(existing);
+
  draw();
 
 });
@@ -997,40 +982,88 @@ document.getElementById("clearSelection").onclick=()=>{
 
 async function loadVisible(){
 
- if(!configReady)return;
+ if(!configReady||loadingVisible)return;
+
+ loadingVisible=true;
 
  const left=Math.max(0,Math.floor(-offsetX/zoom)-2);
  const top=Math.max(0,Math.floor(-offsetY/zoom)-2);
 
- const right=Math.min(WORLD-1,Math.ceil((canvasWidth-offsetX)/zoom)+2);
- const bottom=Math.min(WORLD-1,Math.ceil((canvasHeight-offsetY)/zoom)+2);
+ const right=Math.min(
+  WORLD-1,
+  Math.ceil((canvasWidth-offsetX)/zoom)+2
+ );
 
- if(left>right||top>bottom)return;
+ const bottom=Math.min(
+  WORLD-1,
+  Math.ceil((canvasHeight-offsetY)/zoom)+2
+ );
 
- let from=0;
-
- while(true){
-
-  const {data,error}=await db.from("pixels")
-   .select("x,y,color,email,nickname,user_id,edited_at")
-   .gte("x",left).lte("x",right)
-   .gte("y",top).lte("y",bottom)
-   .range(from,from+PAGE_SIZE-1);
-
-  if(error){
-   console.error(error);
-   break;
-  }
-
-  (data||[]).forEach(p=>pixels.set(keyOf(p.x,p.y),p));
-
-  if(!data||data.length<PAGE_SIZE)break;
-
-  from+=PAGE_SIZE;
-
+ if(left>right||top>bottom){
+  loadingVisible=false;
+  return;
  }
 
- draw();
+ try{
+
+  let from=0;
+  const freshPixels=new Map();
+
+  while(true){
+
+   const {data,error}=await db.from("pixels")
+    .select("x,y,color,email,nickname,user_id,edited_at")
+    .gte("x",left).lte("x",right)
+    .gte("y",top).lte("y",bottom)
+    .order("x")
+    .order("y")
+    .range(from,from+PAGE_SIZE-1);
+
+   if(error)throw error;
+
+   (data||[]).forEach(p=>{
+    freshPixels.set(keyOf(p.x,p.y),p);
+   });
+
+   if(!data||data.length<PAGE_SIZE)break;
+
+   from+=PAGE_SIZE;
+
+  }
+
+  // Usuwamy stare piksele z aktualnie pobieranego obszaru.
+
+  for(const [key,p] of pixels){
+
+   if(
+    p.x>=left&&p.x<=right&&
+    p.y>=top&&p.y<=bottom&&
+    !freshPixels.has(key)
+   ){
+
+    pixels.delete(key);
+
+   }
+
+  }
+
+  // Wstawiamy aktualne dane.
+
+  for(const [key,p] of freshPixels){
+   pixels.set(key,p);
+  }
+
+  draw();
+
+ }catch(error){
+
+  console.error("Błąd odświeżania planszy:",error);
+
+ }finally{
+
+  loadingVisible=false;
+
+ }
 
 }
 
@@ -1050,6 +1083,11 @@ async function rpcItems(fn,items,statusId){
 
  if(!items.length){
   message(statusId,"Nie zaznaczono żadnych pikseli.",true);
+  return;
+ }
+
+ if(items.length>MAX_MULTI){
+  message(statusId,"Jedna operacja może obejmować maksymalnie 2500 pikseli.",true);
   return;
  }
 
@@ -1163,11 +1201,19 @@ document.getElementById("deleteBtn").onclick=async()=>{
 
 };
 
-/* LIVE UPDATES */
+/* SUPABASE REALTIME */
 
-if(configReady){
+let realtimeChannel=null;
 
- db.channel("pixel-world-live")
+function connectRealtime(){
+
+ if(!configReady)return;
+
+ if(realtimeChannel){
+  db.removeChannel(realtimeChannel);
+ }
+
+ realtimeChannel=db.channel("pixel-world-live")
  .on("postgres_changes",{
   event:"*",
   schema:"public",
@@ -1188,9 +1234,16 @@ if(configReady){
 
   draw();
 
- }).subscribe();
+ })
+ .subscribe(status=>{
+
+  console.log("Supabase Realtime:",status);
+
+ });
 
 }
+
+connectRealtime();
 
 /* IMAGE IMPORT */
 
@@ -1534,6 +1587,92 @@ document.getElementById("exportWorld").onclick=async()=>{
 
 };
 
+/* AUTOMATYCZNE ODŚWIEŻANIE */
+
+function startAutoRefresh(){
+
+ if(boardRefreshTimer){
+  clearInterval(boardRefreshTimer);
+ }
+
+ boardRefreshTimer=setInterval(()=>{
+
+  if(document.hidden)return;
+
+  loadVisible();
+
+ },10000);
+
+
+ if(accountRefreshTimer){
+  clearInterval(accountRefreshTimer);
+ }
+
+ accountRefreshTimer=setInterval(async()=>{
+
+  if(document.hidden)return;
+
+  try{
+
+   if(user){
+
+    const {data,error}=await db.auth.getUser();
+
+    if(!error&&data.user){
+
+     user=data.user;
+
+     await refreshProfile();
+
+    }
+
+   }
+
+   if(
+    isAdmin()&&
+    !document.getElementById("adminTab").classList.contains("hidden")
+   ){
+
+    await loadAdminUsers();
+
+   }
+
+  }catch(error){
+
+   console.error("Błąd odświeżania informacji:",error);
+
+  }
+
+ },30000);
+
+}
+
+
+// Po powrocie na stronę odświeżamy dane.
+
+document.addEventListener("visibilitychange",()=>{
+
+ if(!document.hidden){
+
+  loadVisible();
+
+  if(user){
+   refreshProfile();
+  }
+
+  if(
+   isAdmin()&&
+   !document.getElementById("adminTab").classList.contains("hidden")
+  ){
+
+   loadAdminUsers();
+
+  }
+
+ }
+
+});
+
 /* START */
 
 window.addEventListener("resize",resizeCanvas);
@@ -1541,14 +1680,20 @@ window.addEventListener("resize",resizeCanvas);
 resizeCanvas();
 
 if(configReady){
+
  loadVisible();
  initAuth();
+ startAutoRefresh();
+
 }else{
+
  updateAuthUI();
+
  setAuthMessage(
   "Uzupełnij SUPABASE_URL, SUPABASE_KEY i TURNSTILE_SITE_KEY w sekcji CONFIG.",
   true
  );
+
 }
 
 </script>
