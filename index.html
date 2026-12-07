@@ -1,10 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PIXEL WORLD</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark}
@@ -24,7 +28,7 @@ button:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .secondary{background:#303d58}
 .danger{background:#a83d50}
 .success{background:#24866a}
-.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
 .auth-grid form{display:flex;flex-direction:column;gap:9px}
 small,.muted{color:#aab7d0}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:11px 0}
@@ -43,14 +47,16 @@ small,.muted{color:#aab7d0}
 .admin-table th,.admin-table td{text-align:left;padding:9px;border-bottom:1px solid #35415a}
 .admin-table button{padding:7px 9px;font-size:12px}
 .admin-scroll{overflow:auto}
+.captcha-slot{min-height:66px;display:flex;align-items:center;overflow:hidden}
 @media(max-width:600px){
- main{padding:9px}
- .panel{padding:12px}
- #boardWrap{height:55vh}
- .admin-table{font-size:12px}
+main{padding:9px}
+.panel{padding:12px}
+#boardWrap{height:55vh}
+.admin-table{font-size:12px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -61,6 +67,7 @@ small,.muted{color:#aab7d0}
 <main>
 
 <section class="panel" id="authPanel">
+
 <h2>Twoje konto</h2>
 
 <div id="loggedIn" class="hidden">
@@ -74,23 +81,36 @@ small,.muted{color:#aab7d0}
 
 <form id="registerForm">
 <h3>Rejestracja</h3>
-<input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" required>
-<input id="regEmail" type="email" placeholder="Adres e-mail" required>
-<input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" required>
+
+<input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required>
+
+<input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required>
+
+<input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required>
+
+<div id="registerCaptcha" class="captcha-slot"></div>
+
 <button type="submit">Utwórz konto</button>
+
 <small>Nick: litery, cyfry i znak _.</small>
 </form>
 
 <form id="loginForm">
 <h3>Logowanie</h3>
-<input id="loginEmail" type="email" placeholder="Adres e-mail" required>
-<input id="loginPassword" type="password" placeholder="Hasło" required>
+
+<input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required>
+
+<input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required>
+
+<div id="loginCaptcha" class="captcha-slot"></div>
+
 <button type="submit">Zaloguj się</button>
 </form>
 
 </div>
 
-<div id="authMessage"></div>
+<div id="authMessage" class="status"></div>
+
 </section>
 
 <section class="panel">
@@ -119,8 +139,8 @@ small,.muted{color:#aab7d0}
 
 <div id="boardHelp">
 Kliknij puste pole, aby zaznaczyć obszar. Przeciągnij, aby zaznaczyć prostokąt do 50×50.
-Przytrzymaj Ctrl i klikaj różne pola, aby zaznaczyć pojedyncze piksele
-(także już namalowane). Spacja + przeciąganie przesuwa planszę.
+Ctrl + klik zaznacza pojedyncze piksele.
+Spacja + przeciąganie przesuwa planszę.
 Kółko myszy przybliża/oddala.
 </div>
 
@@ -186,7 +206,7 @@ Import wymaga zalogowania i potwierdzonego e-maila.
 <h2>Panel administratora</h2>
 
 <p class="muted">
-Administrator może zmieniać i usuwać wszystkie piksele oraz nadawać lub odbierać role administratora.
+Administrator może zmieniać i usuwać wszystkie piksele oraz zarządzać rolami administratorów.
 </p>
 
 <div class="toolbar">
@@ -195,7 +215,7 @@ Administrator może zmieniać i usuwać wszystkie piksele oraz nadawać lub odbi
 <button class="secondary" id="refreshAdmins">Odśwież listę</button>
 </div>
 
-<div id="adminStatus" class="status">Ładowanie panelu...</div>
+<div id="adminStatus" class="status">Panel administratora.</div>
 
 <div class="admin-scroll">
 <table class="admin-table">
@@ -217,11 +237,26 @@ Administrator może zmieniać i usuwać wszystkie piksele oraz nadawać lub odbi
 </main>
 
 <script>
-const SUPABASE_URL="https://dsgyhgzcgmolcwmullhn.supabase.co";
-const SUPABASE_KEY="sb_publishable_SXw40GL7ZqeB-Phd-7WALQ_hEB5w9Pu";
-const SITE_URL="https://mieszkopro.github.io/pixel-world/";
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+/* ================= CONFIG ================= */
+
+const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_SXw40GL7ZqeB-Phd7-WALQ_hEB5w9Pu";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGkNClgLVZbuCnwx";
+
+const SITE_URL = "https://mieszkopro.github.io/pixel-world/";
+
+/* ========================================== */
+
+const configReady =
+ !SUPABASE_URL.includes("YOUR_") &&
+ !SUPABASE_KEY.includes("YOUR_") &&
+ !TURNSTILE_SITE_KEY.includes("YOUR_");
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
 const WORLD=2000;
 const MAX_AREA=50;
@@ -240,11 +275,19 @@ let offsetX=0;
 let offsetY=0;
 let canvasWidth=0;
 let canvasHeight=0;
+
 let spaceDown=false;
 let pointerStart=null;
 let moving=false;
 let lastPointer=null;
 let loadTimer=null;
+
+let registerToken="";
+let loginToken="";
+
+let registerWidgetId=null;
+let loginWidgetId=null;
+let captchaReady=false;
 
 const canvas=document.getElementById("board");
 const ctx=canvas.getContext("2d");
@@ -271,9 +314,90 @@ function setAuthMessage(t,e=false){
  message("authMessage",t,e);
 }
 
+/* CAPTCHA */
+
+function renderCaptchas(){
+
+ if(captchaReady||!window.turnstile)return;
+
+ if(TURNSTILE_SITE_KEY.startsWith("YOUR_")){
+  setAuthMessage("Uzupełnij Sitekey Cloudflare w konfiguracji.",true);
+  return;
+ }
+
+ try{
+
+  registerWidgetId=window.turnstile.render(
+   "#registerCaptcha",
+   {
+    sitekey:TURNSTILE_SITE_KEY,
+    theme:"dark",
+    callback:token=>registerToken=token,
+    "expired-callback":()=>registerToken="",
+    "error-callback":()=>{
+     registerToken="";
+     setAuthMessage("Błąd CAPTCHA rejestracji.",true);
+    }
+   }
+  );
+
+  loginWidgetId=window.turnstile.render(
+   "#loginCaptcha",
+   {
+    sitekey:TURNSTILE_SITE_KEY,
+    theme:"dark",
+    callback:token=>loginToken=token,
+    "expired-callback":()=>loginToken="",
+    "error-callback":()=>{
+     loginToken="";
+     setAuthMessage("Błąd CAPTCHA logowania.",true);
+    }
+   }
+  );
+
+  captchaReady=true;
+
+ }catch(err){
+  console.error(err);
+  setAuthMessage("Nie udało się uruchomić CAPTCHA.",true);
+ }
+
+}
+
+const captchaWait=setInterval(()=>{
+ if(window.turnstile){
+  clearInterval(captchaWait);
+  renderCaptchas();
+ }
+},250);
+
+function resetCaptcha(which){
+
+ if(!window.turnstile)return;
+
+ if(which==="register"){
+  registerToken="";
+  if(registerWidgetId!==null)
+   window.turnstile.reset(registerWidgetId);
+ }
+
+ if(which==="login"){
+  loginToken="";
+  if(loginWidgetId!==null)
+   window.turnstile.reset(loginWidgetId);
+ }
+
+}
+
+/* TABS */
+
 function showTabs(name){
+
  ["boardTab","paintTab","pngTab","adminTab"].forEach(id=>{
-  document.getElementById(id).classList.toggle("hidden",id!==name);
+  document.getElementById(id).classList.toggle(
+   "hidden",
+   id!==name
+  );
  });
 
  document.querySelectorAll(".tab").forEach(b=>{
@@ -281,6 +405,7 @@ function showTabs(name){
  });
 
  if(name==="adminTab"&&isAdmin())loadAdminUsers();
+
  draw();
 }
 
@@ -291,6 +416,8 @@ document.querySelectorAll(".tab").forEach(b=>{
  });
 });
 
+/* AUTH */
+
 function updateAuthUI(){
 
  const logged=!!user;
@@ -300,19 +427,20 @@ function updateAuthUI(){
 
  let status="";
 
- if(!logged){
-  status="";
- }else if(!user.email_confirmed_at){
-  status="Konto oczekuje na potwierdzenie e-maila. Sprawdź skrzynkę.";
- }else if(!profile){
-  status="Nie udało się odczytać profilu. Odśwież stronę.";
- }else{
+ if(logged&&!user.email_confirmed_at){
+  status="Konto oczekuje na potwierdzenie e-maila.";
+ }else if(logged&&!profile){
+  status="Nie udało się odczytać profilu.";
+ }else if(logged){
   status=`Zalogowano jako ${profile.username} (${user.email}). ${isAdmin()?"Administrator":"Zwykły użytkownik"}.`;
  }
 
  document.getElementById("userStatus").textContent=status;
 
- document.getElementById("adminTabButton").classList.toggle("hidden",!isAdmin());
+ document.getElementById("adminTabButton").classList.toggle(
+  "hidden",
+  !isAdmin()
+ );
 
  ["paintBtn","editBtn","deleteBtn","importBtn"].forEach(id=>{
   document.getElementById(id).disabled=!canPaint();
@@ -321,16 +449,17 @@ function updateAuthUI(){
  message(
   "paintStatus",
   canPaint()
-   ?`Zalogowano jako ${profile.username}. Możesz malować wolne pola i edytować swoje piksele.${isAdmin()?" Masz uprawnienia administratora.":""}`
+   ?`Zalogowano jako ${profile.username}. Możesz malować.`
    :"Zaloguj się i potwierdź e-mail."
  );
 
  message(
   "pngStatus",
   canPaint()
-   ?"Możesz wgrywać obrazy PNG, JPG i WebP."
-   :"Import wymaga zalogowania i potwierdzonego e-maila."
+   ?"Możesz importować obrazy."
+   :"Import wymaga zalogowania."
  );
+
 }
 
 async function refreshProfile(){
@@ -338,6 +467,7 @@ async function refreshProfile(){
  profile=null;
 
  if(user){
+
   const {data,error}=await db
    .from("profiles")
    .select("username,is_admin")
@@ -345,7 +475,8 @@ async function refreshProfile(){
    .maybeSingle();
 
   if(!error)profile=data;
-  else console.error("Profil:",error);
+  else console.error(error);
+
  }
 
  updateAuthUI();
@@ -357,70 +488,134 @@ async function applySession(s){
  await refreshProfile();
 }
 
-document.getElementById("registerForm").addEventListener("submit",async e=>{
+/* REGISTER */
 
- e.preventDefault();
+document.getElementById("registerForm").addEventListener(
+ "submit",
+ async e=>{
 
- const username=document.getElementById("regUsername").value.trim();
- const email=document.getElementById("regEmail").value.trim();
- const password=document.getElementById("regPassword").value;
+  e.preventDefault();
 
- if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
-  setAuthMessage("Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);
-  return;
- }
-
- setAuthMessage("Tworzenie konta...");
-
- const {data,error}=await db.auth.signUp({
-  email,
-  password,
-  options:{
-   data:{username},
-   emailRedirectTo:SITE_URL
+  if(!configReady){
+   setAuthMessage("Uzupełnij klucze Supabase i Turnstile.",true);
+   return;
   }
- });
 
- if(error){
-  setAuthMessage(
-   /duplicate|unique/i.test(error.message)
-    ?"Ten nick jest już zajęty."
-    :error.message,
-   true
-  );
-  return;
+  if(!registerToken){
+   setAuthMessage("Ukończ CAPTCHA przed rejestracją.",true);
+   return;
+  }
+
+  const username=document.getElementById("regUsername").value.trim();
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+   setAuthMessage("Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);
+   resetCaptcha("register");
+   return;
+  }
+
+  setAuthMessage("Tworzenie konta...");
+
+  try{
+
+   const {data,error}=await db.auth.signUp({
+
+    email,
+    password,
+
+    options:{
+     data:{username},
+     emailRedirectTo:SITE_URL,
+     captchaToken:registerToken
+    }
+
+   });
+
+   resetCaptcha("register");
+
+   if(error){
+    setAuthMessage(error.message,true);
+    return;
+   }
+
+   if(data.session)await applySession(data.session);
+
+   setAuthMessage(
+    data.session
+     ?"Konto utworzone."
+     :"Konto utworzone! Potwierdź adres e-mail."
+   );
+
+   e.target.reset();
+
+  }catch(err){
+
+   resetCaptcha("register");
+   setAuthMessage(err.message,true);
+
+  }
+
  }
+);
 
- if(data.session){
-  await applySession(data.session);
-  setAuthMessage("Konto utworzone.");
- }else{
-  setAuthMessage("Konto utworzone! Potwierdź adres e-mail, klikając link z wiadomości Supabase.");
+/* LOGIN */
+
+document.getElementById("loginForm").addEventListener(
+ "submit",
+ async e=>{
+
+  e.preventDefault();
+
+  if(!configReady){
+   setAuthMessage("Uzupełnij klucze Supabase i Turnstile.",true);
+   return;
+  }
+
+  if(!loginToken){
+   setAuthMessage("Ukończ CAPTCHA przed logowaniem.",true);
+   return;
+  }
+
+  setAuthMessage("Logowanie...");
+
+  try{
+
+   const {data,error}=await db.auth.signInWithPassword({
+
+    email:document.getElementById("loginEmail").value.trim(),
+
+    password:document.getElementById("loginPassword").value,
+
+    options:{
+     captchaToken:loginToken
+    }
+
+   });
+
+   resetCaptcha("login");
+
+   if(error){
+    setAuthMessage(error.message,true);
+    return;
+   }
+
+   await applySession(data.session);
+
+   setAuthMessage("Zalogowano pomyślnie.");
+
+   e.target.reset();
+
+  }catch(err){
+
+   resetCaptcha("login");
+   setAuthMessage(err.message,true);
+
+  }
+
  }
-
- e.target.reset();
-});
-
-document.getElementById("loginForm").addEventListener("submit",async e=>{
-
- e.preventDefault();
-
- setAuthMessage("Logowanie...");
-
- const {data,error}=await db.auth.signInWithPassword({
-  email:document.getElementById("loginEmail").value.trim(),
-  password:document.getElementById("loginPassword").value
- });
-
- if(error){
-  setAuthMessage(error.message,true);
-  return;
- }
-
- await applySession(data.session);
- setAuthMessage("Zalogowano pomyślnie.");
- e.target.reset();
-});
+);
 
 document.getElementById("logoutBtn").onclick=async()=>{
 
@@ -433,20 +628,34 @@ document.getElementById("logoutBtn").onclick=async()=>{
 
  await applySession(null);
  setAuthMessage("Wylogowano.");
+
 };
 
 db.auth.onAuthStateChange((_event,s)=>{
+
  session=s;
  user=s?.user||null;
+
  setTimeout(()=>refreshProfile(),0);
+
 });
 
 async function initAuth(){
- const {data}=await db.auth.getSession();
+
+ if(!configReady){
+  updateAuthUI();
+  return;
+ }
+
+ const {data,error}=await db.auth.getSession();
+
+ if(error)setAuthMessage(error.message,true);
+
  await applySession(data.session);
+
 }
 
-/* RYSOWANIE PLANSZY */
+/* CANVAS */
 
 function resizeCanvas(){
 
@@ -468,6 +677,7 @@ function resizeCanvas(){
 
  draw();
  scheduleLoad();
+
 }
 
 function draw(){
@@ -481,6 +691,7 @@ function draw(){
 
  const l=Math.max(0,Math.floor(-offsetX/zoom));
  const t=Math.max(0,Math.floor(-offsetY/zoom));
+
  const r=Math.min(WORLD,Math.ceil((canvasWidth-offsetX)/zoom));
  const b=Math.min(WORLD,Math.ceil((canvasHeight-offsetY)/zoom));
 
@@ -488,20 +699,26 @@ function draw(){
  ctx.fillRect(offsetX,offsetY,WORLD*zoom,WORLD*zoom);
 
  for(let y=t;y<b;y++){
+
   for(let x=l;x<r;x++){
 
    const p=getPixel(x,y);
 
    if(p){
+
     ctx.fillStyle=p.color;
+
     ctx.fillRect(
      offsetX+x*zoom,
      offsetY+y*zoom,
      Math.max(zoom,1),
      Math.max(zoom,1)
     );
+
    }
+
   }
+
  }
 
  if(zoom>=8){
@@ -511,18 +728,19 @@ function draw(){
   ctx.beginPath();
 
   for(let x=l;x<=r;x++){
-   let sx=Math.round(offsetX+x*zoom)+.5;
+   const sx=Math.round(offsetX+x*zoom)+.5;
    ctx.moveTo(sx,offsetY+t*zoom);
    ctx.lineTo(sx,offsetY+b*zoom);
   }
 
   for(let y=t;y<=b;y++){
-   let sy=Math.round(offsetY+y*zoom)+.5;
+   const sy=Math.round(offsetY+y*zoom)+.5;
    ctx.moveTo(offsetX+l*zoom,sy);
    ctx.lineTo(offsetX+r*zoom,sy);
   }
 
   ctx.stroke();
+
  }
 
  if(selection){
@@ -544,6 +762,7 @@ function draw(){
    selection.w*zoom,
    selection.h*zoom
   );
+
  }
 
  for(const k of multiSelection){
@@ -562,6 +781,7 @@ function draw(){
    Math.max(zoom-1,1),
    Math.max(zoom-1,1)
   );
+
  }
 
  document.getElementById("zoomLabel").textContent=
@@ -569,6 +789,7 @@ function draw(){
 
  document.getElementById("selectionInfo").textContent=
   `${selection?`Obszar ${selection.w}×${selection.h} od (${selection.x}, ${selection.y}). `:""}${multiSelection.size?`Wybrane pojedyncze pola: ${multiSelection.size}.`:""}${!selection&&!multiSelection.size?"Nie zaznaczono obszaru.":""}`;
+
 }
 
 function screenToWorld(cx,cy){
@@ -579,6 +800,7 @@ function screenToWorld(cx,cy){
   x:Math.floor((cx-r.left-offsetX)/zoom),
   y:Math.floor((cy-r.top-offsetY)/zoom)
  };
+
 }
 
 function validPoint(p){
@@ -587,24 +809,24 @@ function validPoint(p){
 
 function makeSelection(x1,y1,x2,y2){
 
- let x=Math.min(x1,x2);
- let y=Math.min(y1,y2);
-
- let w=Math.min(MAX_AREA,Math.abs(x2-x1)+1);
- let h=Math.min(MAX_AREA,Math.abs(y2-y1)+1);
+ const x=Math.min(x1,x2);
+ const y=Math.min(y1,y2);
 
  if(x<0||y<0||x>=WORLD||y>=WORLD)return null;
 
- w=Math.min(w,WORLD-x);
- h=Math.min(h,WORLD-y);
+ return{
+  x,y,
+  w:Math.min(MAX_AREA,Math.abs(x2-x1)+1,WORLD-x),
+  h:Math.min(MAX_AREA,Math.abs(y2-y1)+1,WORLD-y)
+ };
 
- return{x,y,w,h};
 }
 
 function showPixelInfo(p){
 
  document.getElementById("pixelInfo").textContent=
-  `Autor: ${p.nickname||"Starszy piksel"} | E-mail: ${p.email||"brak danych"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
+  `Autor: ${p.nickname||"Nieznany"} | E-mail: ${p.email||"brak danych"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
+
 }
 
 canvas.addEventListener("pointerdown",e=>{
@@ -630,8 +852,6 @@ canvas.addEventListener("pointerdown",e=>{
    multiSelection.delete(k);
   }else if(multiSelection.size<MAX_MULTI){
    multiSelection.add(k);
-  }else{
-   message("paintStatus",`Limit zaznaczenia to ${MAX_MULTI} pikseli.`,true);
   }
 
   const px=getPixel(p.x,p.y);
@@ -641,22 +861,26 @@ canvas.addEventListener("pointerdown",e=>{
   selection=null;
   draw();
   return;
+
  }
 
  const existing=getPixel(p.x,p.y);
 
  if(existing){
+
   showPixelInfo(existing);
   selection=null;
   multiSelection.clear();
   draw();
   return;
+
  }
 
  multiSelection.clear();
  pointerStart=p;
  selection={x:p.x,y:p.y,w:1,h:1};
  draw();
+
 });
 
 canvas.addEventListener("pointermove",e=>{
@@ -673,6 +897,7 @@ canvas.addEventListener("pointermove",e=>{
   draw();
   scheduleLoad();
   return;
+
  }
 
  if(pointerStart){
@@ -680,15 +905,12 @@ canvas.addEventListener("pointermove",e=>{
   const p=screenToWorld(e.clientX,e.clientY);
 
   if(validPoint(p)){
-   selection=makeSelection(
-    pointerStart.x,
-    pointerStart.y,
-    p.x,
-    p.y
-   );
+   selection=makeSelection(pointerStart.x,pointerStart.y,p.x,p.y);
    draw();
   }
+
  }
+
 });
 
 function finishPointer(){
@@ -706,6 +928,7 @@ window.addEventListener("keydown",e=>{
   spaceDown=true;
   e.preventDefault();
  }
+
 });
 
 window.addEventListener("keyup",e=>{
@@ -746,6 +969,7 @@ function changeZoom(f){
 
  draw();
  scheduleLoad();
+
 }
 
 document.getElementById("zoomIn").onclick=()=>changeZoom(1.25);
@@ -760,6 +984,7 @@ document.getElementById("resetView").onclick=()=>{
 
  draw();
  scheduleLoad();
+
 };
 
 document.getElementById("clearSelection").onclick=()=>{
@@ -768,12 +993,15 @@ document.getElementById("clearSelection").onclick=()=>{
  draw();
 };
 
-/* POBIERANIE PIKSELI */
+/* LOAD PIXELS */
 
 async function loadVisible(){
 
+ if(!configReady)return;
+
  const left=Math.max(0,Math.floor(-offsetX/zoom)-2);
  const top=Math.max(0,Math.floor(-offsetY/zoom)-2);
+
  const right=Math.min(WORLD-1,Math.ceil((canvasWidth-offsetX)/zoom)+2);
  const bottom=Math.min(WORLD-1,Math.ceil((canvasHeight-offsetY)/zoom)+2);
 
@@ -790,7 +1018,7 @@ async function loadVisible(){
    .range(from,from+PAGE_SIZE-1);
 
   if(error){
-   console.error("Ładowanie planszy:",error);
+   console.error(error);
    break;
   }
 
@@ -799,9 +1027,11 @@ async function loadVisible(){
   if(!data||data.length<PAGE_SIZE)break;
 
   from+=PAGE_SIZE;
+
  }
 
  draw();
+
 }
 
 function scheduleLoad(){
@@ -809,7 +1039,7 @@ function scheduleLoad(){
  loadTimer=setTimeout(loadVisible,250);
 }
 
-/* MALOWANIE I EDYCJA */
+/* PAINT / EDIT / DELETE */
 
 async function rpcItems(fn,items,statusId){
 
@@ -837,6 +1067,7 @@ async function rpcItems(fn,items,statusId){
  message(statusId,`Operacja zakończona. Zmieniono/dodano/usunięto: ${data}.`);
 
  await loadVisible();
+
 }
 
 document.getElementById("paintBtn").onclick=async()=>{
@@ -850,15 +1081,19 @@ document.getElementById("paintBtn").onclick=async()=>{
  const items=[];
 
  for(let y=selection.y;y<selection.y+selection.h;y++){
+
   for(let x=selection.x;x<selection.x+selection.w;x++){
 
    if(!getPixel(x,y)){
     items.push({x,y,color});
    }
+
   }
+
  }
 
  await rpcItems("paint_pixels",items,"paintStatus");
+
 };
 
 function selectedExistingItems(){
@@ -873,21 +1108,27 @@ function selectedExistingItems(){
   if(getPixel(x,y)){
    out.push({x,y,color});
   }
+
  }
 
  if(!multiSelection.size&&selection){
 
   for(let y=selection.y;y<selection.y+selection.h;y++){
+
    for(let x=selection.x;x<selection.x+selection.w;x++){
 
     if(getPixel(x,y)){
      out.push({x,y,color});
     }
+
    }
+
   }
+
  }
 
  return out;
+
 }
 
 document.getElementById("editBtn").onclick=async()=>{
@@ -895,11 +1136,12 @@ document.getElementById("editBtn").onclick=async()=>{
  const items=selectedExistingItems();
 
  if(!items.length){
-  message("paintStatus","Zaznacz istniejące piksele przez Ctrl+klik lub zaznacz obszar.",true);
+  message("paintStatus","Zaznacz istniejące piksele.",true);
   return;
  }
 
  await rpcItems("edit_pixels",items,"paintStatus");
+
 };
 
 document.getElementById("deleteBtn").onclick=async()=>{
@@ -907,7 +1149,7 @@ document.getElementById("deleteBtn").onclick=async()=>{
  const items=selectedExistingItems().map(p=>({x:p.x,y:p.y}));
 
  if(!items.length){
-  message("paintStatus","Zaznacz istniejące piksele do usunięcia.",true);
+  message("paintStatus","Zaznacz istniejące piksele.",true);
   return;
  }
 
@@ -918,11 +1160,14 @@ document.getElementById("deleteBtn").onclick=async()=>{
  multiSelection.clear();
  selection=null;
  draw();
+
 };
 
-/* AKTUALIZACJE NA ŻYWO */
+/* LIVE UPDATES */
 
-db.channel("pixel-world-live")
+if(configReady){
+
+ db.channel("pixel-world-live")
  .on("postgres_changes",{
   event:"*",
   schema:"public",
@@ -945,7 +1190,9 @@ db.channel("pixel-world-live")
 
  }).subscribe();
 
-/* IMPORT OBRAZU */
+}
+
+/* IMAGE IMPORT */
 
 document.getElementById("importBtn").onclick=async()=>{
 
@@ -958,6 +1205,11 @@ document.getElementById("importBtn").onclick=async()=>{
   return;
  }
 
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)){
+  message("pngStatus","Dozwolone formaty: PNG, JPG i WebP.",true);
+  return;
+ }
+
  const img=new Image();
  const url=URL.createObjectURL(file);
 
@@ -965,11 +1217,7 @@ document.getElementById("importBtn").onclick=async()=>{
 
   try{
 
-   const scale=Math.min(
-    1,
-    MAX_AREA/img.width,
-    MAX_AREA/img.height
-   );
+   const scale=Math.min(1,MAX_AREA/img.width,MAX_AREA/img.height);
 
    const w=Math.max(1,Math.floor(img.width*scale));
    const h=Math.max(1,Math.floor(img.height*scale));
@@ -979,9 +1227,7 @@ document.getElementById("importBtn").onclick=async()=>{
    off.width=w;
    off.height=h;
 
-   const c=off.getContext("2d",{
-    willReadFrequently:true
-   });
+   const c=off.getContext("2d",{willReadFrequently:true});
 
    c.imageSmoothingEnabled=false;
    c.drawImage(img,0,0,w,h);
@@ -991,10 +1237,8 @@ document.getElementById("importBtn").onclick=async()=>{
    let sx,sy;
 
    if(selection){
-
     sx=selection.x;
     sy=selection.y;
-
    }else{
 
     const center=screenToWorld(
@@ -1004,6 +1248,7 @@ document.getElementById("importBtn").onclick=async()=>{
 
     sx=Math.max(0,Math.min(WORLD-w,center.x));
     sy=Math.max(0,Math.min(WORLD-h,center.y));
+
    }
 
    if(sx+w>WORLD||sy+h>WORLD){
@@ -1014,6 +1259,7 @@ document.getElementById("importBtn").onclick=async()=>{
    const items=[];
 
    for(let y=0;y<h;y++){
+
     for(let x=0;x<w;x++){
 
      const i=(y*w+x)*4;
@@ -1022,7 +1268,7 @@ document.getElementById("importBtn").onclick=async()=>{
      if(a<10)continue;
 
      if(getPixel(sx+x,sy+y)){
-      message("pngStatus","Obraz nachodzi na zajęte pola. Wybierz inne miejsce.",true);
+      message("pngStatus","Obraz nachodzi na zajęte pola.",true);
       return;
      }
 
@@ -1032,17 +1278,16 @@ document.getElementById("importBtn").onclick=async()=>{
       data[i+2]
      ].map(v=>v.toString(16).padStart(2,"0")).join("");
 
-     items.push({
-      x:sx+x,
-      y:sy+y,
-      color
-     });
+     items.push({x:sx+x,y:sy+y,color});
+
     }
+
    }
 
    await rpcItems("paint_pixels",items,"pngStatus");
 
    selection={x:sx,y:sy,w,h};
+
    draw();
 
   }catch(err){
@@ -1052,7 +1297,9 @@ document.getElementById("importBtn").onclick=async()=>{
   }finally{
 
    URL.revokeObjectURL(url);
+
   }
+
  };
 
  img.onerror=()=>{
@@ -1061,9 +1308,10 @@ document.getElementById("importBtn").onclick=async()=>{
  };
 
  img.src=url;
+
 };
 
-/* ADMINISTRACJA */
+/* ADMIN */
 
 async function loadAdminUsers(){
 
@@ -1086,18 +1334,16 @@ async function loadAdminUsers(){
 
   const tr=document.createElement("tr");
 
-  const values=[
+  [
    row.username,
    row.is_admin?"Administrator":"Użytkownik",
-   row.created_at
-    ?new Date(row.created_at).toLocaleDateString("pl-PL")
-    :"—"
-  ];
+   row.created_at?new Date(row.created_at).toLocaleDateString("pl-PL"):"—"
+  ].forEach(v=>{
 
-  values.forEach(v=>{
    const td=document.createElement("td");
-   td.textContent=v;
+   td.textContent=v??"";
    tr.appendChild(td);
+
   });
 
   const td=document.createElement("td");
@@ -1107,10 +1353,7 @@ async function loadAdminUsers(){
   btn.textContent=row.is_admin?"Odbierz rolę":"Nadaj rolę";
   btn.disabled=row.id===user.id;
 
-  btn.onclick=()=>changeRole(
-   row.username,
-   !row.is_admin
-  );
+  btn.onclick=()=>changeRole(row.username,!row.is_admin);
 
   td.appendChild(btn);
   tr.appendChild(td);
@@ -1119,6 +1362,7 @@ async function loadAdminUsers(){
  });
 
  message("adminStatus",`Liczba kont: ${(data||[]).length}.`);
+
 }
 
 async function changeRole(username,grant){
@@ -1141,6 +1385,7 @@ async function changeRole(username,grant){
  );
 
  await loadAdminUsers();
+
 }
 
 document.getElementById("grantAdmin").onclick=async()=>{
@@ -1155,11 +1400,12 @@ document.getElementById("grantAdmin").onclick=async()=>{
  await changeRole(name,true);
 
  document.getElementById("adminUsername").value="";
+
 };
 
 document.getElementById("refreshAdmins").onclick=loadAdminUsers;
 
-/* EKSPORT PNG */
+/* PNG EXPORT */
 
 async function fetchPixelsInArea(x1,y1,x2,y2){
 
@@ -1181,9 +1427,11 @@ async function fetchPixelsInArea(x1,y1,x2,y2){
   if(!data||data.length<PAGE_SIZE)break;
 
   from+=PAGE_SIZE;
+
  }
 
  return all;
+
 }
 
 function downloadCanvas(c,name){
@@ -1202,6 +1450,7 @@ function downloadCanvas(c,name){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 
  },"image/png");
+
 }
 
 document.getElementById("exportSelection").onclick=async()=>{
@@ -1243,7 +1492,9 @@ document.getElementById("exportSelection").onclick=async()=>{
  }catch(e){
 
   message("pngStatus",e.message,true);
+
  }
+
 };
 
 document.getElementById("exportWorld").onclick=async()=>{
@@ -1278,7 +1529,9 @@ document.getElementById("exportWorld").onclick=async()=>{
  }catch(e){
 
   message("pngStatus",e.message,true);
+
  }
+
 };
 
 /* START */
@@ -1286,8 +1539,17 @@ document.getElementById("exportWorld").onclick=async()=>{
 window.addEventListener("resize",resizeCanvas);
 
 resizeCanvas();
-loadVisible();
-initAuth();
+
+if(configReady){
+ loadVisible();
+ initAuth();
+}else{
+ updateAuthUI();
+ setAuthMessage(
+  "Uzupełnij SUPABASE_URL, SUPABASE_KEY i TURNSTILE_SITE_KEY w sekcji CONFIG.",
+  true
+ );
+}
 
 </script>
 </body>
