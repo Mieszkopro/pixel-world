@@ -45,6 +45,7 @@ input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;m
 <form id="loginForm"><h3>Masz już konto?</h3><input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required><input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required><div id="loginCaptcha" class="captcha-slot"></div><button type="submit">Zaloguj się</button></form>
 </div><div id="authMessage" class="status">Zaloguj się, aby rysować na mapie.</div>
 </section>
+<section class="panel" id="leaderboardPanel"><h2>🏆 Ranking graczy</h2><p class="muted">Najaktywniejsi gracze według liczby punktów narysowanych na mapie.</p><div id="leaderboardList" class="settings-box">Ładowanie rankingu…</div><div class="toolbar"><button class="secondary" id="refreshLeaderboard">Odśwież ranking</button></div></section>
 <section class="panel">
 <h2>🌍 Mapa świata</h2>
 <p class="muted">Wyszukaj miasto, kraj lub adres. Przybliż mapę, zobacz drogi i budynki, a następnie włącz tryb rysowania.</p>
@@ -318,5 +319,6 @@ el("adminPanel").addEventListener("click",e=>{if(e.target===el("adminPanel"))loa
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadVisibleDrawings();if(user)refreshProfile()}});
 map.whenReady(()=>{setTimeout(()=>map.invalidateSize(),150);loadVisibleDrawings()});
 initAuth();
+loadLeaderboard();
 </script>
 </body></html>
