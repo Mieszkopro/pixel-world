@@ -177,6 +177,21 @@ async function finishStroke(){
 map.on("mousedown",e=>{if(!drawingMode||!canPaint())return;isDrawing=true;didDrag=false;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng)});
 map.on("mousemove",e=>{if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
 map.on("mouseup",finishStroke);
+const mapElement=map.getContainer();
+mapElement.addEventListener("touchstart",e=>{
+ if(!drawingMode||!canPaint())return;
+ e.preventDefault();
+ const t=e.touches[0],r=mapElement.getBoundingClientRect();
+ isDrawing=true;currentStroke=[];lastPoint=null;
+ addStrokePoint(map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top)));
+},{passive:false});
+mapElement.addEventListener("touchmove",e=>{
+ if(!isDrawing||!drawingMode)return;
+ e.preventDefault();
+ const t=e.touches[0],r=mapElement.getBoundingClientRect();
+ addStrokePoint(map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top)));
+},{passive:false});
+mapElement.addEventListener("touchend",()=>{if(isDrawing)finishStroke()});
 map.on("click",e=>{if(Date.now()<ignoreClickUntil)return;if(!drawingMode||!canPaint())return;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()});
 window.addEventListener("mouseup",finishStroke);
 map.on("moveend",()=>{updateMapStats();loadVisibleDrawings()});map.on("zoomend",updateMapStats);
