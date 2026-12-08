@@ -54,6 +54,48 @@ main{padding:9px}
 #boardWrap{height:55vh}
 .admin-table{font-size:12px}
 }
+
+/* ===== PIXEL WORLD: MODERN UI ===== */
+:root{color-scheme:dark;--bg:#080d19;--panel:rgba(19,28,48,.82);--line:rgba(151,177,255,.17);--accent:#8ca9ff;--muted:#a9b8d5}
+body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#243a70 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#30235f 0,transparent 30%),linear-gradient(145deg,#080d19,#101a2d 55%,#0b1020);background-attachment:fixed;color:#f5f7ff}
+header{position:relative;overflow:hidden;padding:32px 16px 27px;background:linear-gradient(115deg,rgba(17,29,55,.94),rgba(36,43,86,.88),rgba(20,35,62,.94));border-bottom:1px solid var(--line);box-shadow:0 16px 55px #0005}
+header:before{content:"";position:absolute;width:420px;height:220px;left:50%;top:-180px;transform:translateX(-50%);background:#8aa7ff;filter:blur(95px);opacity:.28;pointer-events:none}
+header h1{position:relative;font-size:clamp(30px,6vw,48px);font-weight:900;letter-spacing:clamp(4px,1vw,9px);background:linear-gradient(90deg,#fff,#a9c1ff 48%,#c9a9ff);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 10px 38px #7897ff33}
+header p{position:relative;color:#c3cee9;font-size:14px;letter-spacing:.35px}
+main{max-width:1320px;padding:24px 18px 50px}
+.panel{background:linear-gradient(145deg,rgba(23,33,56,.91),rgba(14,22,39,.94));border:1px solid var(--line);border-radius:20px;padding:21px;margin-bottom:19px;box-shadow:0 18px 55px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(14px)}
+h2{font-size:20px;letter-spacing:.2px}h3{font-size:16px;color:#dce5ff}
+input,button{border-radius:11px;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
+input{background:#0b1425;border:1px solid #344565;color:#f5f7ff;padding:12px 13px}
+input:focus{outline:none;border-color:#8ba8ff;box-shadow:0 0 0 3px #7897ff25}
+button{background:linear-gradient(135deg,#6688ff,#7659e8);box-shadow:0 6px 18px #526ee833;padding:11px 15px}
+button:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 9px 23px #526ee844}
+button:active{transform:translateY(0)}
+.secondary,.tab{background:#263653;box-shadow:none;border:1px solid #435779}
+.secondary:hover,.tab:hover{background:#34496f}
+.tab.active{background:linear-gradient(135deg,#6688ff,#7659e8);border-color:transparent;box-shadow:0 6px 20px #526ee844}
+.success{background:linear-gradient(135deg,#1d9b78,#16745e)}.danger{background:linear-gradient(135deg,#c04d68,#91354e)}
+.toolbar{gap:10px;margin:14px 0}
+#boardWrap{height: min(70vh,790px);min-height:390px;background:#dce3f2;border:1px solid #7185b8;border-radius:16px;box-shadow:0 14px 38px #0005,inset 0 0 0 1px #ffffff55}
+#boardHelp{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff06;margin-top:12px}
+#pixelInfo,.status{background:linear-gradient(110deg,#202f4b,#1a2740);border:1px solid #405578;color:#d9e5ff;border-radius:12px}
+.tabs{gap:9px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.auth-grid{gap:22px}.auth-grid form{padding:17px;border-radius:15px;background:#ffffff06;border:1px solid var(--line)}
+.auth-grid form input{width:100%}
+.admin-table th{color:#b9caff;font-weight:700}.admin-table td,.admin-table th{border-bottom-color:#34435f}
+#boardStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 15px}
+.stat-card{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,#ffffff0b,#ffffff03);min-width:0}
+.stat-card strong{display:block;font-size:20px;color:#dce6ff;font-variant-numeric:tabular-nums}
+.stat-card span{display:block;color:#9eafd0;font-size:11px;text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+#coordinateTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#ffffff05}
+#coordinateTools input{width:92px}
+#coordinateTools label{font-size:12px;color:#afbfdf}
+#quickPalette{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.color-swatch{width:29px;height:29px;padding:0;border:2px solid #ffffff55;border-radius:9px;box-shadow:0 3px 9px #0004}
+.color-swatch:hover{transform:scale(1.13)}
+#cursorCoords{font-variant-numeric:tabular-nums;color:#c4d2f3}
+@media(max-width:600px){main{padding:12px 9px 30px}.panel{padding:14px;border-radius:16px}#boardWrap{height:55vh;min-height:330px}#boardStats{gap:6px}.stat-card{padding:9px}.stat-card strong{font-size:17px}#coordinateTools input{width:75px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{width:100%}}
+
 </style>
 </head>
 
@@ -123,6 +165,20 @@ main{padding:9px}
 <span class="muted" id="zoomLabel">Zoom: 100%</span>
 </div>
 
+
+<div id="boardStats">
+ <div class="stat-card"><strong id="visiblePixelCount">0</strong><span>Piksele w widoku</span></div>
+ <div class="stat-card"><strong id="selectedPixelCount">0</strong><span>Zaznaczone pola</span></div>
+ <div class="stat-card"><strong id="cursorCoords">—</strong><span>Pozycja kursora</span></div>
+</div>
+<div id="coordinateTools">
+ <label for="gotoX">Idź do współrzędnych</label>
+ <input id="gotoX" type="number" min="0" max="1999" placeholder="X">
+ <input id="gotoY" type="number" min="0" max="1999" placeholder="Y">
+ <button class="secondary" id="gotoCoords">Pokaż miejsce</button>
+ <button class="secondary" id="toggleGrid" aria-pressed="true">Siatka: WŁ.</button>
+</div>
+
 <div id="boardWrap">
 <canvas id="board"></canvas>
 </div>
@@ -155,6 +211,22 @@ Kolor istniejących pikseli może zmienić ich autor lub administrator.
 <div class="toolbar">
 <label for="paintColor">Kolor:</label>
 <input type="color" id="paintColor" value="#3478f6">
+
+<div id="quickPalette">
+ <span class="muted">Szybkie kolory:</span>
+ <button class="color-swatch" data-color="#111827" style="background:#111827" aria-label="Czarny"></button>
+ <button class="color-swatch" data-color="#ffffff" style="background:#ffffff" aria-label="Biały"></button>
+ <button class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="Czerwony"></button>
+ <button class="color-swatch" data-color="#f97316" style="background:#f97316" aria-label="Pomarańczowy"></button>
+ <button class="color-swatch" data-color="#eab308" style="background:#eab308" aria-label="Żółty"></button>
+ <button class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="Zielony"></button>
+ <button class="color-swatch" data-color="#06b6d4" style="background:#06b6d4" aria-label="Turkusowy"></button>
+ <button class="color-swatch" data-color="#3b82f6" style="background:#3b82f6" aria-label="Niebieski"></button>
+ <button class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" aria-label="Fioletowy"></button>
+ <button class="color-swatch" data-color="#ec4899" style="background:#ec4899" aria-label="Różowy"></button>
+ <button class="secondary" id="randomColor">Losowy kolor</button>
+</div>
+
 <button id="paintBtn">Pomaluj wolne pola</button>
 <button class="success" id="editBtn">Zmień kolor zaznaczonych</button>
 <button class="danger" id="deleteBtn">Usuń zaznaczone</button>
@@ -262,6 +334,7 @@ let selection=null;
 let multiSelection=new Set();
 
 let zoom=5;
+let showGrid=true;
 let offsetX=0;
 let offsetY=0;
 let canvasWidth=0;
@@ -711,7 +784,7 @@ function draw(){
 
  }
 
- if(zoom>=8){
+ if(zoom>=8&&showGrid){
 
   ctx.strokeStyle="rgba(0,0,0,.13)";
   ctx.lineWidth=1;
@@ -776,6 +849,8 @@ function draw(){
 
  document.getElementById("zoomLabel").textContent=
   `Zoom: ${Math.round(zoom*100)/100}%`;
+
+ updateBoardStats();
 
  document.getElementById("selectionInfo").textContent=
   `${selection?`Obszar ${selection.w}×${selection.h} od (${selection.x}, ${selection.y}). `:""}${multiSelection.size?`Wybrane pojedyncze pola: ${multiSelection.size}.`:""}${!selection&&!multiSelection.size?"Nie zaznaczono obszaru.":""}`;
@@ -977,6 +1052,66 @@ document.getElementById("clearSelection").onclick=()=>{
  multiSelection.clear();
  draw();
 };
+
+
+/* NOWE FUNKCJE: NAWIGACJA, PALETA, STATYSTYKI */
+function updateBoardStats(){
+ const visible=document.getElementById("visiblePixelCount");
+ const selected=document.getElementById("selectedPixelCount");
+ if(visible)visible.textContent=pixels.size.toLocaleString("pl-PL");
+ if(selected){
+  const count=multiSelection.size||(
+   selection ? selection.w*selection.h : 0
+  );
+  selected.textContent=count.toLocaleString("pl-PL");
+ }
+}
+document.querySelectorAll(".color-swatch").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.getElementById("paintColor").value=btn.dataset.color;
+  showTabs("paintTab");
+ });
+});
+document.getElementById("randomColor").addEventListener("click",()=>{
+ const color="#"+Math.floor(Math.random()*16777215).toString(16).padStart(6,"0");
+ document.getElementById("paintColor").value=color;
+});
+document.getElementById("toggleGrid").addEventListener("click",()=>{
+ showGrid=!showGrid;
+ const btn=document.getElementById("toggleGrid");
+ btn.textContent="Siatka: "+(showGrid?"WŁ.":"WYŁ.");
+ btn.setAttribute("aria-pressed",String(showGrid));
+ draw();
+});
+document.getElementById("gotoCoords").addEventListener("click",()=>{
+ const x=Number(document.getElementById("gotoX").value);
+ const y=Number(document.getElementById("gotoY").value);
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=WORLD||y>=WORLD){
+  message("paintStatus","Podaj prawidłowe współrzędne od 0 do 1999.",true);
+  showTabs("boardTab");
+  return;
+ }
+ zoom=Math.max(zoom,8);
+ offsetX=canvasWidth/2-(x+.5)*zoom;
+ offsetY=canvasHeight/2-(y+.5)*zoom;
+ selection={x,y,w:1,h:1};
+ multiSelection.clear();
+ showTabs("boardTab");
+ draw();
+ scheduleLoad();
+});
+canvas.addEventListener("pointermove",e=>{
+ const p=screenToWorld(e.clientX,e.clientY);
+ const el=document.getElementById("cursorCoords");
+ if(el)el.textContent=validPoint(p)?p.x+", "+p.y:"poza planszą";
+});
+window.addEventListener("keydown",e=>{
+ if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName))return;
+ if(e.key.toLowerCase()==="g")document.getElementById("toggleGrid").click();
+ if(e.key==="+"||e.key==="=")changeZoom(1.2);
+ if(e.key==="-")changeZoom(.8);
+ if(e.key==="0")document.getElementById("resetView").click();
+});
 
 /* LOAD PIXELS */
 
