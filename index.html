@@ -73,12 +73,12 @@ input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;m
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 const SUPABASE_URL="https://dsgyhgzcgmolcwmullhn.supabase.co";
-const SUPABASE_KEY="sb_publishable_SXw40GL7Zqe-Phd7-WALQ_HEB5w9Pu";
+const SUPABASE_KEY="sb_publishable_SXw40GL7Zqe-Phd7-WALQ_hEB5w9Pu";
 const TURNSTILE_SITE_KEY="0x4AAAAAAGkNClgLVZbuCnwx";
 const SITE_URL="https://mieszkopro.github.io/pixel-world/";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,user=null,profile=null,registerToken="",loginToken="",registerWidgetId=null,loginWidgetId=null,captchaReady=false;
-let drawingMode=false,isDrawing=false,didDrag=false,lastPoint=null,currentStroke=[],myLastStrokeIds=[];
+let drawingMode=false,isDrawing=false,didDrag=false,lastPoint=null,currentStroke=[],myLastStrokeIds=[],ignoreClickUntil=0;
 let drawingLayers=new Map(),mapChannel=null,fetching=false,refreshTimer=null;
 const el=id=>document.getElementById(id);
 const canPaint=()=>!!(user&&user.email_confirmed_at&&profile?.username);
@@ -164,7 +164,7 @@ function addStrokePoint(latlng){
  drawingLayers.set("preview-"+currentStroke.length,preview);
 }
 async function finishStroke(){
- if(!isDrawing)return;isDrawing=false;
+ if(!isDrawing)return;isDrawing=false;ignoreClickUntil=Date.now()+350;
  for(const [id,layer] of drawingLayers){if(String(id).startsWith("preview-")){drawingGroup.removeLayer(layer);drawingLayers.delete(id)}}
  const stroke=currentStroke;currentStroke=[];lastPoint=null;
  if(!stroke.length)return;
@@ -177,7 +177,7 @@ async function finishStroke(){
 map.on("mousedown",e=>{if(!drawingMode||!canPaint())return;isDrawing=true;didDrag=false;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng)});
 map.on("mousemove",e=>{if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
 map.on("mouseup",finishStroke);
-map.on("click",e=>{if(!drawingMode||!canPaint())return;if(didDrag){didDrag=false;return}if(!isDrawing){currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()}});
+map.on("click",e=>{if(Date.now()<ignoreClickUntil)return;if(!drawingMode||!canPaint())return;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()});
 window.addEventListener("mouseup",finishStroke);
 map.on("moveend",()=>{updateMapStats();loadVisibleDrawings()});map.on("zoomend",updateMapStats);
 el("undoStroke").onclick=async()=>{
