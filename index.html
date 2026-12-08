@@ -1,1836 +1,236 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PIXEL WORLD</title>
-
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIXEL WORLD — mapa społecznościowa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-
 <style>
-*{box-sizing:border-box}
-:root{color-scheme:dark}
-body{margin:0;background:#0d1220;color:#f4f6fb;font-family:Inter,Arial,sans-serif}
-header{padding:22px 16px;text-align:center;background:linear-gradient(120deg,#171f35,#202b49);border-bottom:1px solid #35415d}
-header h1{margin:0;color:#91adff;letter-spacing:4px;font-size:clamp(25px,5vw,36px)}
-header p{margin:7px 0 0;color:#b5c1dc;font-size:13px}
-main{max-width:1180px;margin:auto;padding:16px}
-.panel{background:#171e2e;border:1px solid #303c56;border-radius:16px;padding:17px;margin-bottom:16px;box-shadow:0 10px 30px #0002}
-h2{font-size:19px;margin:0 0 12px}
-h3{font-size:16px;margin:10px 0}
-input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #3b4968}
-input{background:#0e1524;color:white;max-width:100%;min-width:0}
-button{background:#587cf2;color:white;border:0;cursor:pointer;font-weight:700;transition:.15s}
-button:hover{filter:brightness(1.13);transform:translateY(-1px)}
-button:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.secondary{background:#303d58}
-.danger{background:#a83d50}
-.success{background:#24866a}
-.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.auth-grid form{display:flex;flex-direction:column;gap:9px}
-small,.muted{color:#aab7d0}
-.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:11px 0}
-.toolbar input[type=color]{width:49px;height:42px;padding:3px}
-#boardWrap{height:66vh;min-height:360px;max-height:760px;overflow:hidden;background:#e8eaf0;border-radius:12px;position:relative;touch-action:none;border:1px solid #46536e}
-#board{display:block;width:100%;height:100%;cursor:crosshair}
-#boardHelp{font-size:12px;color:#aab7d0;line-height:1.6;margin-top:8px}
-.hidden{display:none!important}
-.status{padding:11px;border-radius:9px;background:#222d43;margin-top:10px;line-height:1.5;overflow-wrap:anywhere}
-#selectionInfo{color:#a9bdff;font-size:13px;margin-top:8px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
-.tab{background:#303d58}
-.tab.active{background:#587cf2}
-#pixelInfo{min-height:44px}
-.admin-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
-.admin-table th,.admin-table td{text-align:left;padding:9px;border-bottom:1px solid #35415a}
-.admin-table button{padding:7px 9px;font-size:12px}
-.admin-scroll{overflow:auto}
-.captcha-slot{min-height:66px;display:flex;align-items:center;overflow:hidden}
-@media(max-width:600px){
-main{padding:9px}
-.panel{padding:12px}
-#boardWrap{height:55vh}
-.admin-table{font-size:12px}
-}
-
-/* ===== PIXEL WORLD: MODERN UI ===== */
-:root{color-scheme:dark;--bg:#080d19;--panel:rgba(19,28,48,.82);--line:rgba(151,177,255,.17);--accent:#8ca9ff;--muted:#a9b8d5}
-body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#243a70 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#30235f 0,transparent 30%),linear-gradient(145deg,#080d19,#101a2d 55%,#0b1020);background-attachment:fixed;color:#f5f7ff}
-header{position:relative;overflow:hidden;padding:32px 16px 27px;background:linear-gradient(115deg,rgba(17,29,55,.94),rgba(36,43,86,.88),rgba(20,35,62,.94));border-bottom:1px solid var(--line);box-shadow:0 16px 55px #0005}
-header:before{content:"";position:absolute;width:420px;height:220px;left:50%;top:-180px;transform:translateX(-50%);background:#8aa7ff;filter:blur(95px);opacity:.28;pointer-events:none}
-header h1{position:relative;font-size:clamp(30px,6vw,48px);font-weight:900;letter-spacing:clamp(4px,1vw,9px);background:linear-gradient(90deg,#fff,#a9c1ff 48%,#c9a9ff);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 10px 38px #7897ff33}
-header p{position:relative;color:#c3cee9;font-size:14px;letter-spacing:.35px}
-main{max-width:1320px;padding:24px 18px 50px}
-.panel{background:linear-gradient(145deg,rgba(23,33,56,.91),rgba(14,22,39,.94));border:1px solid var(--line);border-radius:20px;padding:21px;margin-bottom:19px;box-shadow:0 18px 55px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(14px)}
-h2{font-size:20px;letter-spacing:.2px}h3{font-size:16px;color:#dce5ff}
-input,button{border-radius:11px;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
-input{background:#0b1425;border:1px solid #344565;color:#f5f7ff;padding:12px 13px}
-input:focus{outline:none;border-color:#8ba8ff;box-shadow:0 0 0 3px #7897ff25}
-button{background:linear-gradient(135deg,#6688ff,#7659e8);box-shadow:0 6px 18px #526ee833;padding:11px 15px}
-button:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 9px 23px #526ee844}
-button:active{transform:translateY(0)}
-.secondary,.tab{background:#263653;box-shadow:none;border:1px solid #435779}
-.secondary:hover,.tab:hover{background:#34496f}
-.tab.active{background:linear-gradient(135deg,#6688ff,#7659e8);border-color:transparent;box-shadow:0 6px 20px #526ee844}
-.success{background:linear-gradient(135deg,#1d9b78,#16745e)}.danger{background:linear-gradient(135deg,#c04d68,#91354e)}
-.toolbar{gap:10px;margin:14px 0}
-#boardWrap{height: min(70vh,790px);min-height:390px;background:#dce3f2;border:1px solid #7185b8;border-radius:16px;box-shadow:0 14px 38px #0005,inset 0 0 0 1px #ffffff55}
-#boardHelp{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff06;margin-top:12px}
-#pixelInfo,.status{background:linear-gradient(110deg,#202f4b,#1a2740);border:1px solid #405578;color:#d9e5ff;border-radius:12px}
-.tabs{gap:9px;padding-bottom:13px;border-bottom:1px solid var(--line)}
-.auth-grid{gap:22px}.auth-grid form{padding:17px;border-radius:15px;background:#ffffff06;border:1px solid var(--line)}
-.auth-grid form input{width:100%}
-.admin-table th{color:#b9caff;font-weight:700}.admin-table td,.admin-table th{border-bottom-color:#34435f}
-#boardStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 15px}
-.stat-card{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,#ffffff0b,#ffffff03);min-width:0}
-.stat-card strong{display:block;font-size:20px;color:#dce6ff;font-variant-numeric:tabular-nums}
-.stat-card span{display:block;color:#9eafd0;font-size:11px;text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
-#coordinateTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#ffffff05}
-#coordinateTools input{width:92px}
-#coordinateTools label{font-size:12px;color:#afbfdf}
-#quickPalette{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.color-swatch{width:29px;height:29px;padding:0;border:2px solid #ffffff55;border-radius:9px;box-shadow:0 3px 9px #0004}
-.color-swatch:hover{transform:scale(1.13)}
-#cursorCoords{font-variant-numeric:tabular-nums;color:#c4d2f3}
-@media(max-width:600px){main{padding:12px 9px 30px}.panel{padding:14px;border-radius:16px}#boardWrap{height:55vh;min-height:330px}#boardStats{gap:6px}.stat-card{padding:9px}.stat-card strong{font-size:17px}#coordinateTools input{width:75px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{width:100%}}
-
+*{box-sizing:border-box} :root{color-scheme:dark;--line:#ffffff1c;--muted:#a9b9d8;--accent:#8ca9ff}
+body{margin:0;background:radial-gradient(ellipse at 10% 0%,#263d75 0,transparent 34%),radial-gradient(ellipse at 90% 12%,#35255f 0,transparent 29%),#080e1b;color:#f5f7ff;font-family:Inter,system-ui,Arial,sans-serif}
+header{text-align:center;padding:25px 14px 20px;background:linear-gradient(115deg,#111d38ee,#292958e8,#142641ee);border-bottom:1px solid var(--line);box-shadow:0 12px 40px #0005}
+header h1{margin:0;font-size:clamp(29px,6vw,46px);font-weight:950;letter-spacing:clamp(3px,1vw,8px);background:linear-gradient(90deg,#fff,#a9c1ff 50%,#d1aaff);background-clip:text;-webkit-background-clip:text;color:transparent}
+header p{margin:7px 0 0;color:#c3cee9;font-size:13px}
+main{max-width:1450px;margin:auto;padding:17px}
+.panel{background:linear-gradient(145deg,#17223beF,#10192beF);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:16px;box-shadow:0 16px 48px #0003}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:5px 0;color:#dce6ff}
+.muted,small{color:var(--muted)}button,input{font:inherit;border-radius:10px}button{border:0;padding:10px 14px;background:linear-gradient(135deg,#6688ff,#795be7);color:white;font-weight:750;cursor:pointer;transition:.16s}button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.secondary{background:#293a5b;border:1px solid #465b7f}.success{background:linear-gradient(135deg,#159b78,#16745e)}.danger{background:linear-gradient(135deg,#c04d68,#91354e)}
+input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;min-width:0}input:focus{outline:none;border-color:#91adff;box-shadow:0 0 0 3px #7897ff24}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0}
+.auth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.auth-grid form{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#ffffff06}.auth-grid input{width:100%}
+.captcha-slot{min-height:65px;display:flex;align-items:center;overflow:hidden}.hidden{display:none!important}.status{margin-top:10px;padding:11px 13px;border-radius:11px;background:#202f4b;border:1px solid #405578;color:#d9e5ff;overflow-wrap:anywhere;line-height:1.45}
+#mapToolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:11px}
+#searchBox{display:flex;gap:7px;flex:1;min-width:240px;position:relative}#placeSearch{width:100%}
+#searchResults{position:absolute;z-index:1000;left:0;right:0;top:46px;background:#111c32;border:1px solid #52678c;border-radius:12px;box-shadow:0 12px 30px #0008;overflow:hidden}
+.search-result{display:block;width:100%;text-align:left;background:transparent;border-radius:0;border-bottom:1px solid #ffffff12;font-weight:500;padding:11px 13px}.search-result:hover{background:#ffffff12}
+#map{height:min(70vh,790px);min-height:420px;border-radius:15px;border:1px solid #63769d;overflow:hidden;background:#dce6f3;z-index:1}
+#mapStats{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 11px}.stat{padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;color:#c8d6f5;font-size:12px}.stat strong{font-size:16px;color:#fff;margin-right:5px}
+#drawTools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:11px;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:#ffffff06}
+#drawTools label{font-size:12px;color:#b8c8e8}#brushColor{width:45px;height:39px;padding:3px}#brushSize{width:130px;padding:0;accent-color:#8daaff}
+#drawStatus{min-height:42px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#15213a;color:#f3f6ff}.leaflet-popup-content{margin:11px;line-height:1.5}.leaflet-control-zoom a{background:#15213a!important;color:white!important;border-color:#ffffff20!important}.leaflet-control-attribution{font-size:10px}
+.admin-scroll{overflow:auto}.admin-table{width:100%;border-collapse:collapse;font-size:13px}.admin-table th,.admin-table td{text-align:left;padding:9px;border-bottom:1px solid #ffffff1b}.admin-table th{color:#bdcefa}
+@media(max-width:650px){main{padding:9px}header{padding:22px 10px}.panel{padding:12px;border-radius:15px}#map{height:60vh;min-height:350px}#mapToolbar{align-items:stretch}#searchBox{min-width:100%}#drawTools{gap:7px}#brushSize{width:100px}}
 </style>
 </head>
-
 <body>
-
-<header>
-<h1>PIXEL WORLD</h1>
-<p>Wspólna plansza. Jeden świat. Twoje piksele.</p>
-</header>
-
+<header><h1>PIXEL WORLD</h1><p>Odkrywaj prawdziwy świat. Zaznacz miejsce. Zostaw swój ślad.</p></header>
 <main>
-
 <section class="panel" id="authPanel">
-
-<h2>Twoje konto</h2>
-
-<div id="loggedIn" class="hidden">
-<div id="userStatus"></div>
-<div class="toolbar">
-<button class="secondary" id="logoutBtn">Wyloguj</button>
-</div>
-</div>
-
+<h2>👤 Twoje konto</h2>
+<div id="loggedIn" class="hidden"><div id="userStatus"></div><div class="toolbar"><button class="secondary" id="logoutBtn">Wyloguj</button></div></div>
 <div id="authForms" class="auth-grid">
-
-<form id="registerForm">
-<h3>Rejestracja</h3>
-<input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required>
-<input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required>
-<input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required>
-<div id="registerCaptcha" class="captcha-slot"></div>
-<button type="submit">Utwórz konto</button>
-<small>Nick: litery, cyfry i znak _.</small>
-</form>
-
-<form id="loginForm">
-<h3>Logowanie</h3>
-<input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required>
-<input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required>
-<div id="loginCaptcha" class="captcha-slot"></div>
-<button type="submit">Zaloguj się</button>
-</form>
-
-</div>
-
-<div id="authMessage" class="status"></div>
-
+<form id="registerForm"><h3>Utwórz konto</h3><input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required><input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required><input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required><div id="registerCaptcha" class="captcha-slot"></div><button type="submit">Zarejestruj się</button><small>Nick: litery, cyfry i znak _.</small></form>
+<form id="loginForm"><h3>Masz już konto?</h3><input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required><input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required><div id="loginCaptcha" class="captcha-slot"></div><button type="submit">Zaloguj się</button></form>
+</div><div id="authMessage" class="status">Zaloguj się, aby rysować na mapie.</div>
 </section>
-
 <section class="panel">
-
-<div class="tabs">
-<button class="tab active" data-tab="boardTab">Plansza</button>
-<button class="tab" data-tab="paintTab">Malowanie i edycja</button>
-<button class="tab" data-tab="pngTab">Obrazy PNG</button>
-<button class="tab hidden" id="adminTabButton" data-tab="adminTab">Administracja</button>
+<h2>🌍 Mapa świata</h2>
+<p class="muted">Wyszukaj miasto, kraj lub adres. Przybliż mapę, zobacz drogi i budynki, a następnie włącz tryb rysowania.</p>
+<div id="mapToolbar">
+<div id="searchBox"><input id="placeSearch" placeholder="Szukaj: Warszawa, Włochy, ul. Marszałkowska…" autocomplete="off"><button id="searchButton">Szukaj</button><div id="searchResults" class="hidden"></div></div>
+<button class="secondary" id="worldView">Cały świat</button>
+<button class="secondary" id="locateMe">Moja lokalizacja</button>
 </div>
-
-<div id="boardTab">
-
-<h2>Świat 2000 × 2000</h2>
-
-<div class="toolbar">
-<button class="secondary" id="zoomOut">−</button>
-<button class="secondary" id="zoomIn">+</button>
-<button class="secondary" id="resetView">Wyśrodkuj</button>
-<span class="muted" id="zoomLabel">Zoom: 100%</span>
+<div id="mapStats"><div class="stat"><strong id="drawingCount">0</strong> rysunków w widoku</div><div class="stat">Zoom: <strong id="zoomLevel">3</strong></div><div class="stat">Warstwa mapy: OpenStreetMap</div></div>
+<div id="map"></div>
+<div id="drawTools">
+<button id="drawToggle">✏️ Włącz rysowanie</button>
+<label for="brushColor">Kolor</label><input id="brushColor" type="color" value="#e63946">
+<label for="brushSize">Rozmiar pędzla</label><input id="brushSize" type="range" min="2" max="30" value="8"><span id="brushLabel" class="muted">8 m</span>
+<button class="secondary" id="undoStroke">Cofnij ostatni ślad</button>
+<button class="secondary" id="refreshMap">Odśwież rysunki</button>
 </div>
-
-
-<div id="boardStats">
- <div class="stat-card"><strong id="visiblePixelCount">0</strong><span>Piksele w widoku</span></div>
- <div class="stat-card"><strong id="selectedPixelCount">0</strong><span>Zaznaczone pola</span></div>
- <div class="stat-card"><strong id="cursorCoords">—</strong><span>Pozycja kursora</span></div>
-</div>
-<div id="coordinateTools">
- <label for="gotoX">Idź do współrzędnych</label>
- <input id="gotoX" type="number" min="0" max="1999" placeholder="X">
- <input id="gotoY" type="number" min="0" max="1999" placeholder="Y">
- <button class="secondary" id="gotoCoords">Pokaż miejsce</button>
- <button class="secondary" id="toggleGrid" aria-pressed="true">Siatka: WŁ.</button>
-</div>
-
-<div id="boardWrap">
-<canvas id="board"></canvas>
-</div>
-
-<div id="boardHelp">
-Kliknij puste pole, aby zaznaczyć obszar. Przeciągnij, aby zaznaczyć prostokąt do 50×50.
-Ctrl + klik zaznacza pojedyncze piksele.
-Spacja + przeciąganie przesuwa planszę.
-Kółko myszy przybliża/oddala.
-Plansza odświeża się automatycznie.
-</div>
-
-<div id="selectionInfo">Nie zaznaczono obszaru.</div>
-
-<div id="pixelInfo" class="status">
-Kliknij istniejący piksel, aby zobaczyć autora i datę.
-</div>
-
-</div>
-
-<div id="paintTab" class="hidden">
-
-<h2>Malowanie i edycja pikseli</h2>
-
-<p class="muted">
-Nowe piksele można stawiać na pustych polach.
-Kolor istniejących pikseli może zmienić ich autor lub administrator.
-</p>
-
-<div class="toolbar">
-<label for="paintColor">Kolor:</label>
-<input type="color" id="paintColor" value="#3478f6">
-
-<div id="quickPalette">
- <span class="muted">Szybkie kolory:</span>
- <button class="color-swatch" data-color="#111827" style="background:#111827" aria-label="Czarny"></button>
- <button class="color-swatch" data-color="#ffffff" style="background:#ffffff" aria-label="Biały"></button>
- <button class="color-swatch" data-color="#ef4444" style="background:#ef4444" aria-label="Czerwony"></button>
- <button class="color-swatch" data-color="#f97316" style="background:#f97316" aria-label="Pomarańczowy"></button>
- <button class="color-swatch" data-color="#eab308" style="background:#eab308" aria-label="Żółty"></button>
- <button class="color-swatch" data-color="#22c55e" style="background:#22c55e" aria-label="Zielony"></button>
- <button class="color-swatch" data-color="#06b6d4" style="background:#06b6d4" aria-label="Turkusowy"></button>
- <button class="color-swatch" data-color="#3b82f6" style="background:#3b82f6" aria-label="Niebieski"></button>
- <button class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" aria-label="Fioletowy"></button>
- <button class="color-swatch" data-color="#ec4899" style="background:#ec4899" aria-label="Różowy"></button>
- <button class="secondary" id="randomColor">Losowy kolor</button>
-</div>
-
-<button id="paintBtn">Pomaluj wolne pola</button>
-<button class="success" id="editBtn">Zmień kolor zaznaczonych</button>
-<button class="danger" id="deleteBtn">Usuń zaznaczone</button>
-<button class="secondary" id="clearSelection">Wyczyść zaznaczenie</button>
-</div>
-
-<div id="paintStatus" class="status">
-Zaloguj się i potwierdź e-mail, aby malować.
-</div>
-
-</div>
-
-<div id="pngTab" class="hidden">
-
-<h2>Obrazy PNG</h2>
-
-<p class="muted">
-Obraz zostanie zmniejszony do maksymalnie 50×50 pikseli.
-Wybierz miejsce na planszy lub użyj środka widoku.
-</p>
-
-<div class="toolbar">
-<input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp">
-<button id="importBtn">Wgraj obraz na planszę</button>
-</div>
-
-<div class="toolbar">
-<button id="exportSelection">Eksportuj zaznaczenie PNG</button>
-<button class="secondary" id="exportWorld">Eksportuj cały świat PNG</button>
-</div>
-
-<div id="pngStatus" class="status">
-Import wymaga zalogowania i potwierdzonego e-maila.
-</div>
-
-</div>
-
-<div id="adminTab" class="hidden">
-
-<h2>Panel administratora</h2>
-
-<p class="muted">
-Administrator może zmieniać i usuwać wszystkie piksele oraz zarządzać rolami administratorów.
-</p>
-
-<div class="toolbar">
-<input id="adminUsername" placeholder="Nick użytkownika">
-<button id="grantAdmin">Nadaj administratora</button>
-<button class="secondary" id="refreshAdmins">Odśwież listę</button>
-</div>
-
-<div id="adminStatus" class="status">Panel administratora.</div>
-
-<div class="admin-scroll">
-<table class="admin-table">
-<thead>
-<tr>
-<th>Nick</th>
-<th>Rola</th>
-<th>Data utworzenia</th>
-<th>Akcja</th>
-</tr>
-</thead>
-<tbody id="adminUsers"></tbody>
-</table>
-</div>
-
-</div>
-
+<div id="drawStatus" class="status">Zaloguj się i potwierdź e-mail, aby rysować. Kliknij „Włącz rysowanie”, a następnie rysuj myszką lub dotykiem.</div>
+<div class="muted" style="font-size:12px;margin-top:9px">Mapa © OpenStreetMap contributors. Obrysy budynków i szczegółowość zależą od danych dostępnych w danym miejscu. Rysunki społeczności są zapisywane osobno od mapy bazowej.</div>
+</section>
+<section class="panel hidden" id="adminPanel">
+<h2>🛡️ Administracja</h2><div class="toolbar"><input id="adminUsername" placeholder="Nick użytkownika"><button id="grantAdmin">Nadaj administratora</button><button class="secondary" id="refreshAdmins">Odśwież listę</button></div><div id="adminStatus" class="status">Panel administratora.</div>
+<div class="admin-scroll"><table class="admin-table"><thead><tr><th>Nick</th><th>Rola</th><th>Data utworzenia</th><th>Akcja</th></tr></thead><tbody id="adminUsers"></tbody></table></div>
 </section>
 </main>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-
-/* ================= CONFIG ================= */
-
-const SUPABASE_URL = "https://dsgyhgzcgmolcwmullhn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_SXw40GL7Zqe-Phd7-WALQ_hEB5w9Pu";
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGkNClgLVZbuCnwx";
-
-const SITE_URL = "https://mieszkopro.github.io/pixel-world/";
-
-/* ========================================== */
-
-const configReady =
- !SUPABASE_URL.includes("YOUR_") &&
- !SUPABASE_KEY.includes("YOUR_") &&
- !TURNSTILE_SITE_KEY.includes("YOUR_");
-
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
-
-const WORLD=2000;
-const MAX_AREA=50;
-const PAGE_SIZE=1000;
-const MAX_MULTI=2500;
-
-let session=null;
-let user=null;
-let profile=null;
-let pixels=new Map();
-let selection=null;
-let multiSelection=new Set();
-
-let zoom=5;
-let showGrid=true;
-let offsetX=0;
-let offsetY=0;
-let canvasWidth=0;
-let canvasHeight=0;
-
-let spaceDown=false;
-let pointerStart=null;
-let moving=false;
-let lastPointer=null;
-let loadTimer=null;
-
-let boardRefreshTimer=null;
-let accountRefreshTimer=null;
-let loadingVisible=false;
-
-let registerToken="";
-let loginToken="";
-
-let registerWidgetId=null;
-let loginWidgetId=null;
-let captchaReady=false;
-
-const canvas=document.getElementById("board");
-const ctx=canvas.getContext("2d");
-const wrap=document.getElementById("boardWrap");
-
-const keyOf=(x,y)=>`${x},${y}`;
-const getPixel=(x,y)=>pixels.get(keyOf(x,y));
-
-const canPaint=()=>!!(
- user &&
- user.email_confirmed_at &&
- profile?.username
-);
-
+const SUPABASE_URL="https://dsgyhgzcgmolcwmullhn.supabase.co";
+const SUPABASE_KEY="sb_publishable_SXw40GL7Zqe-Phd7-WALQ_HEB5w9Pu";
+const TURNSTILE_SITE_KEY="0x4AAAAAAGkNClgLVZbuCnwx";
+const SITE_URL="https://mieszkopro.github.io/pixel-world/";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let session=null,user=null,profile=null,registerToken="",loginToken="",registerWidgetId=null,loginWidgetId=null,captchaReady=false;
+let drawingMode=false,isDrawing=false,didDrag=false,lastPoint=null,currentStroke=[],myLastStrokeIds=[];
+let drawingLayers=new Map(),mapChannel=null,fetching=false,refreshTimer=null;
+const el=id=>document.getElementById(id);
+const canPaint=()=>!!(user&&user.email_confirmed_at&&profile?.username);
 const isAdmin=()=>!!profile?.is_admin;
-
-function message(id,text,error=false){
- const el=document.getElementById(id);
- el.textContent=text;
- el.style.color=error?"#ff8b96":"#b9d5ff";
-}
-
-function setAuthMessage(t,e=false){
- message("authMessage",t,e);
-}
-
-/* CAPTCHA */
-
-function renderCaptchas(){
-
- if(captchaReady||!window.turnstile)return;
-
- try{
-
-  registerWidgetId=window.turnstile.render(
-   "#registerCaptcha",
-   {
-    sitekey:TURNSTILE_SITE_KEY,
-    theme:"dark",
-    callback:token=>registerToken=token,
-    "expired-callback":()=>registerToken="",
-    "error-callback":()=>{
-     registerToken="";
-     setAuthMessage("Błąd CAPTCHA rejestracji.",true);
-    }
-   }
-  );
-
-  loginWidgetId=window.turnstile.render(
-   "#loginCaptcha",
-   {
-    sitekey:TURNSTILE_SITE_KEY,
-    theme:"dark",
-    callback:token=>loginToken=token,
-    "expired-callback":()=>loginToken="",
-    "error-callback":()=>{
-     loginToken="";
-     setAuthMessage("Błąd CAPTCHA logowania.",true);
-    }
-   }
-  );
-
-  captchaReady=true;
-
- }catch(err){
-  console.error(err);
-  setAuthMessage("Nie udało się uruchomić CAPTCHA.",true);
- }
-
-}
-
-const captchaWait=setInterval(()=>{
- if(window.turnstile){
-  clearInterval(captchaWait);
-  renderCaptchas();
- }
-},250);
-
-function resetCaptcha(which){
-
- if(!window.turnstile)return;
-
- if(which==="register"){
-  registerToken="";
-  if(registerWidgetId!==null)
-   window.turnstile.reset(registerWidgetId);
- }
-
- if(which==="login"){
-  loginToken="";
-  if(loginWidgetId!==null)
-   window.turnstile.reset(loginWidgetId);
- }
-
-}
-
-/* TABS */
-
-function showTabs(name){
-
- ["boardTab","paintTab","pngTab","adminTab"].forEach(id=>{
-  document.getElementById(id).classList.toggle(
-   "hidden",
-   id!==name
-  );
- });
-
- document.querySelectorAll(".tab").forEach(b=>{
-  b.classList.toggle("active",b.dataset.tab===name);
- });
-
- if(name==="adminTab"&&isAdmin())loadAdminUsers();
-
- draw();
-}
-
-document.querySelectorAll(".tab").forEach(b=>{
- b.addEventListener("click",()=>{
-  if(b.dataset.tab==="adminTab"&&!isAdmin())return;
-  showTabs(b.dataset.tab);
- });
-});
-
-/* AUTH */
-
+function msg(id,text,error=false){el(id).textContent=text;el(id).style.color=error?"#ff9aa7":"#d9e5ff"}
+function renderCaptchas(){if(captchaReady||!window.turnstile)return;try{
+ registerWidgetId=turnstile.render("#registerCaptcha",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",callback:t=>registerToken=t,"expired-callback":()=>registerToken=""});
+ loginWidgetId=turnstile.render("#loginCaptcha",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",callback:t=>loginToken=t,"expired-callback":()=>loginToken=""});
+ captchaReady=true;
+}catch(e){console.error(e);msg("authMessage","Nie udało się uruchomić CAPTCHA.",true)}}
+const captchaWait=setInterval(()=>{if(window.turnstile){clearInterval(captchaWait);renderCaptchas()}},250);
+function resetCaptcha(which){if(!window.turnstile)return;if(which==="register"){registerToken="";if(registerWidgetId!==null)turnstile.reset(registerWidgetId)}else{loginToken="";if(loginWidgetId!==null)turnstile.reset(loginWidgetId)}}
 function updateAuthUI(){
+ const logged=!!user;el("loggedIn").classList.toggle("hidden",!logged);el("authForms").classList.toggle("hidden",logged);
+ el("userStatus").textContent=!logged?"":!user.email_confirmed_at?"Konto oczekuje na potwierdzenie e-maila.":!profile?"Nie udało się odczytać profilu.":`Zalogowano jako ${profile.username} · ${isAdmin()?"Administrator":"Gracz"}`;
+ el("adminPanel").classList.toggle("hidden",!isAdmin());
+ el("drawToggle").disabled=!canPaint();
+ if(!canPaint()&&drawingMode)setDrawingMode(false);
+ if(canPaint())msg("drawStatus","Gotowe! Włącz rysowanie, aby zostawiać kolorowe ślady na mapie.");
+}
+async function refreshProfile(){profile=null;if(user){const {data,error}=await db.from("profiles").select("username,is_admin").eq("id",user.id).maybeSingle();if(!error)profile=data;else console.error(error)}updateAuthUI()}
+async function applySession(s){session=s;user=s?.user||null;await refreshProfile()}
+db.auth.onAuthStateChange((_event,s)=>{session=s;user=s?.user||null;setTimeout(refreshProfile,0)});
+async function initAuth(){const {data,error}=await db.auth.getSession();if(error)msg("authMessage",error.message,true);await applySession(data.session)}
+el("registerForm").addEventListener("submit",async e=>{e.preventDefault();if(!registerToken){msg("authMessage","Ukończ CAPTCHA przed rejestracją.",true);return}
+ const username=el("regUsername").value.trim(),email=el("regEmail").value.trim(),password=el("regPassword").value;
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){msg("authMessage","Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);resetCaptcha("register");return}
+ msg("authMessage","Tworzenie konta…");const {data,error}=await db.auth.signUp({email,password,options:{data:{username},emailRedirectTo:SITE_URL,captchaToken:registerToken}});
+ resetCaptcha("register");if(error){msg("authMessage",error.message,true);return}if(data.session)await applySession(data.session);
+ msg("authMessage",data.session?"Konto utworzone.":"Konto utworzone! Potwierdź adres e-mail.");e.target.reset();
+});
+el("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!loginToken){msg("authMessage","Ukończ CAPTCHA przed logowaniem.",true);return}
+ msg("authMessage","Logowanie…");const {data,error}=await db.auth.signInWithPassword({email:el("loginEmail").value.trim(),password:el("loginPassword").value,options:{captchaToken:loginToken}});
+ resetCaptcha("login");if(error){msg("authMessage",error.message,true);return}await applySession(data.session);msg("authMessage","Zalogowano pomyślnie.");e.target.reset();
+});
+el("logoutBtn").onclick=async()=>{const {error}=await db.auth.signOut();if(error){msg("authMessage",error.message,true);return}await applySession(null);msg("authMessage","Wylogowano.")};
 
- const logged=!!user;
-
- document.getElementById("loggedIn").classList.toggle("hidden",!logged);
- document.getElementById("authForms").classList.toggle("hidden",logged);
-
- let status="";
-
- if(logged&&!user.email_confirmed_at){
-  status="Konto oczekuje na potwierdzenie e-maila.";
- }else if(logged&&!profile){
-  status="Nie udało się odczytać profilu.";
- }else if(logged){
-  status=`Zalogowano jako ${profile.username} (${user.email}). ${isAdmin()?"Administrator":"Zwykły użytkownik"}.`;
- }
-
- document.getElementById("userStatus").textContent=status;
-
- document.getElementById("adminTabButton").classList.toggle(
-  "hidden",
-  !isAdmin()
- );
-
- ["paintBtn","editBtn","deleteBtn","importBtn"].forEach(id=>{
-  document.getElementById(id).disabled=!canPaint();
+/* Mapa bazowa: prawdziwe dane OpenStreetMap */
+const map=L.map("map",{center:[20,0],zoom:3,minZoom:2,maxZoom:19,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1});
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+const drawingGroup=L.layerGroup().addTo(map);
+function updateMapStats(){el("drawingCount").textContent=drawingLayers.size.toLocaleString("pl-PL");el("zoomLevel").textContent=map.getZoom()}
+function markerFor(d){
+ if(drawingLayers.has(d.id))return;
+ const layer=L.circle([d.lat,d.lon],{radius:d.brush_size||8,color:d.color,fillColor:d.color,fillOpacity:.92,weight:1}).addTo(drawingGroup);
+ drawingLayers.set(d.id,layer);
+ layer.on("click",()=>{
+  const box=document.createElement("div"),name=document.createElement("strong"),date=document.createElement("div");
+  name.textContent=d.nickname||"Gracz";date.textContent=d.created_at?new Date(d.created_at).toLocaleString("pl-PL"):"";
+  box.append(name,date);
+  if(user&&d.user_id===user.id){const b=document.createElement("button");b.className="danger";b.textContent="Usuń mój ślad";b.style.marginTop="8px";b.onclick=async()=>{const {error}=await db.from("map_drawings").delete().eq("id",d.id).eq("user_id",user.id);if(error){msg("drawStatus",error.message,true);return}drawingGroup.removeLayer(layer);drawingLayers.delete(d.id);updateMapStats();map.closePopup()};box.append(b)}
+  layer.bindPopup(box).openPopup();
  });
-
- message(
-  "paintStatus",
-  canPaint()
-   ?`Zalogowano jako ${profile.username}. Możesz malować.`
-   :"Zaloguj się i potwierdź e-mail."
- );
-
- message(
-  "pngStatus",
-  canPaint()
-   ?"Możesz importować obrazy."
-   :"Import wymaga zalogowania."
- );
-
+ updateMapStats();
 }
-
-async function refreshProfile(){
-
- profile=null;
-
- if(user){
-
-  const {data,error}=await db
-   .from("profiles")
-   .select("username,is_admin")
-   .eq("id",user.id)
-   .maybeSingle();
-
-  if(!error)profile=data;
-  else console.error(error);
-
- }
-
- updateAuthUI();
-}
-
-async function applySession(s){
- session=s;
- user=s?.user||null;
- await refreshProfile();
-}
-
-/* REGISTER */
-
-document.getElementById("registerForm").addEventListener(
- "submit",
- async e=>{
-
-  e.preventDefault();
-
-  if(!configReady){
-   setAuthMessage("Uzupełnij klucze Supabase i Turnstile.",true);
-   return;
-  }
-
-  if(!registerToken){
-   setAuthMessage("Ukończ CAPTCHA przed rejestracją.",true);
-   return;
-  }
-
-  const username=document.getElementById("regUsername").value.trim();
-  const email=document.getElementById("regEmail").value.trim();
-  const password=document.getElementById("regPassword").value;
-
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
-   setAuthMessage("Nick musi mieć 3–20 znaków: litery, cyfry lub _.",true);
-   resetCaptcha("register");
-   return;
-  }
-
-  setAuthMessage("Tworzenie konta...");
-
-  try{
-
-   const {data,error}=await db.auth.signUp({
-
-    email,
-    password,
-
-    options:{
-     data:{username},
-     emailRedirectTo:SITE_URL,
-     captchaToken:registerToken
-    }
-
-   });
-
-   resetCaptcha("register");
-
-   if(error){
-    setAuthMessage(error.message,true);
-    return;
-   }
-
-   if(data.session)await applySession(data.session);
-
-   setAuthMessage(
-    data.session
-     ?"Konto utworzone."
-     :"Konto utworzone! Potwierdź adres e-mail."
-   );
-
-   e.target.reset();
-
-  }catch(err){
-
-   resetCaptcha("register");
-   setAuthMessage(err.message,true);
-
-  }
-
- }
-);
-
-/* LOGIN */
-
-document.getElementById("loginForm").addEventListener(
- "submit",
- async e=>{
-
-  e.preventDefault();
-
-  if(!configReady){
-   setAuthMessage("Uzupełnij klucze Supabase i Turnstile.",true);
-   return;
-  }
-
-  if(!loginToken){
-   setAuthMessage("Ukończ CAPTCHA przed logowaniem.",true);
-   return;
-  }
-
-  setAuthMessage("Logowanie...");
-
-  try{
-
-   const {data,error}=await db.auth.signInWithPassword({
-
-    email:document.getElementById("loginEmail").value.trim(),
-
-    password:document.getElementById("loginPassword").value,
-
-    options:{
-     captchaToken:loginToken
-    }
-
-   });
-
-   resetCaptcha("login");
-
-   if(error){
-    setAuthMessage(error.message,true);
-    return;
-   }
-
-   await applySession(data.session);
-
-   setAuthMessage("Zalogowano pomyślnie.");
-
-   e.target.reset();
-
-  }catch(err){
-
-   resetCaptcha("login");
-   setAuthMessage(err.message,true);
-
-  }
-
- }
-);
-
-document.getElementById("logoutBtn").onclick=async()=>{
-
- const {error}=await db.auth.signOut();
-
- if(error){
-  setAuthMessage(error.message,true);
-  return;
- }
-
- await applySession(null);
- setAuthMessage("Wylogowano.");
-
-};
-
-db.auth.onAuthStateChange((_event,s)=>{
-
- session=s;
- user=s?.user||null;
-
- setTimeout(()=>refreshProfile(),0);
-
-});
-
-async function initAuth(){
-
- if(!configReady){
-  updateAuthUI();
-  return;
- }
-
- const {data,error}=await db.auth.getSession();
-
- if(error)setAuthMessage(error.message,true);
-
- await applySession(data.session);
-
-}
-
-/* CANVAS */
-
-function resizeCanvas(){
-
- const r=wrap.getBoundingClientRect();
- const dpr=window.devicePixelRatio||1;
-
- canvasWidth=r.width;
- canvasHeight=r.height;
-
- canvas.width=Math.round(r.width*dpr);
- canvas.height=Math.round(r.height*dpr);
-
- ctx.setTransform(dpr,0,0,dpr,0,0);
-
- if(offsetX===0&&offsetY===0){
-  offsetX=canvasWidth/2-WORLD*zoom/2;
-  offsetY=canvasHeight/2-WORLD*zoom/2;
- }
-
- draw();
- scheduleLoad();
-
-}
-
-function draw(){
-
- if(!canvasWidth||!canvasHeight)return;
-
- ctx.clearRect(0,0,canvasWidth,canvasHeight);
-
- ctx.fillStyle="#e8eaf0";
- ctx.fillRect(0,0,canvasWidth,canvasHeight);
-
- const l=Math.max(0,Math.floor(-offsetX/zoom));
- const t=Math.max(0,Math.floor(-offsetY/zoom));
-
- const r=Math.min(WORLD,Math.ceil((canvasWidth-offsetX)/zoom));
- const b=Math.min(WORLD,Math.ceil((canvasHeight-offsetY)/zoom));
-
- ctx.fillStyle="#fff";
- ctx.fillRect(offsetX,offsetY,WORLD*zoom,WORLD*zoom);
-
- for(let y=t;y<b;y++){
-
-  for(let x=l;x<r;x++){
-
-   const p=getPixel(x,y);
-
-   if(p){
-
-    ctx.fillStyle=p.color;
-
-    ctx.fillRect(
-     offsetX+x*zoom,
-     offsetY+y*zoom,
-     Math.max(zoom,1),
-     Math.max(zoom,1)
-    );
-
-   }
-
-  }
-
- }
-
- if(zoom>=8&&showGrid){
-
-  ctx.strokeStyle="rgba(0,0,0,.13)";
-  ctx.lineWidth=1;
-  ctx.beginPath();
-
-  for(let x=l;x<=r;x++){
-   const sx=Math.round(offsetX+x*zoom)+.5;
-   ctx.moveTo(sx,offsetY+t*zoom);
-   ctx.lineTo(sx,offsetY+b*zoom);
-  }
-
-  for(let y=t;y<=b;y++){
-   const sy=Math.round(offsetY+y*zoom)+.5;
-   ctx.moveTo(offsetX+l*zoom,sy);
-   ctx.lineTo(offsetX+r*zoom,sy);
-  }
-
-  ctx.stroke();
-
- }
-
- if(selection){
-
-  ctx.fillStyle="rgba(36,92,255,.13)";
-  ctx.strokeStyle="#245cff";
-  ctx.lineWidth=2;
-
-  ctx.fillRect(
-   offsetX+selection.x*zoom,
-   offsetY+selection.y*zoom,
-   selection.w*zoom,
-   selection.h*zoom
-  );
-
-  ctx.strokeRect(
-   offsetX+selection.x*zoom,
-   offsetY+selection.y*zoom,
-   selection.w*zoom,
-   selection.h*zoom
-  );
-
- }
-
- for(const k of multiSelection){
-
-  const [x,y]=k.split(",").map(Number);
-
-  ctx.fillStyle="rgba(255,190,40,.28)";
-  ctx.fillRect(offsetX+x*zoom,offsetY+y*zoom,zoom,zoom);
-
-  ctx.strokeStyle="#e39a13";
-  ctx.lineWidth=2;
-
-  ctx.strokeRect(
-   offsetX+x*zoom+.5,
-   offsetY+y*zoom+.5,
-   Math.max(zoom-1,1),
-   Math.max(zoom-1,1)
-  );
-
- }
-
- document.getElementById("zoomLabel").textContent=
-  `Zoom: ${Math.round(zoom*100)/100}%`;
-
- updateBoardStats();
-
- document.getElementById("selectionInfo").textContent=
-  `${selection?`Obszar ${selection.w}×${selection.h} od (${selection.x}, ${selection.y}). `:""}${multiSelection.size?`Wybrane pojedyncze pola: ${multiSelection.size}.`:""}${!selection&&!multiSelection.size?"Nie zaznaczono obszaru.":""}`;
-
-}
-
-function screenToWorld(cx,cy){
-
- const r=canvas.getBoundingClientRect();
-
- return{
-  x:Math.floor((cx-r.left-offsetX)/zoom),
-  y:Math.floor((cy-r.top-offsetY)/zoom)
- };
-
-}
-
-function validPoint(p){
- return p.x>=0&&p.y>=0&&p.x<WORLD&&p.y<WORLD;
-}
-
-function makeSelection(x1,y1,x2,y2){
-
- const x=Math.min(x1,x2);
- const y=Math.min(y1,y2);
-
- if(x<0||y<0||x>=WORLD||y>=WORLD)return null;
-
- return{
-  x,y,
-  w:Math.min(MAX_AREA,Math.abs(x2-x1)+1,WORLD-x),
-  h:Math.min(MAX_AREA,Math.abs(y2-y1)+1,WORLD-y)
- };
-
-}
-
-function showPixelInfo(p){
-
- document.getElementById("pixelInfo").textContent=
-  `Autor: ${p.nickname||"Nieznany"} | Data: ${p.edited_at?new Date(p.edited_at).toLocaleString("pl-PL"):"brak danych"}`;
-
-}
-
-canvas.addEventListener("pointerdown",e=>{
-
- canvas.setPointerCapture(e.pointerId);
-
- lastPointer={x:e.clientX,y:e.clientY};
-
- if(spaceDown||e.button===1){
-  moving=true;
-  return;
- }
-
- const p=screenToWorld(e.clientX,e.clientY);
-
- if(!validPoint(p))return;
-
- if(e.ctrlKey||e.metaKey){
-
-  const k=keyOf(p.x,p.y);
-
-  if(multiSelection.has(k)){
-   multiSelection.delete(k);
-  }else if(multiSelection.size<MAX_MULTI){
-   multiSelection.add(k);
-  }
-
-  const px=getPixel(p.x,p.y);
-
-  if(px)showPixelInfo(px);
-
-  selection=null;
-  draw();
-  return;
-
- }
-
- // Kliknięcie istniejącego piksela pokazuje informacje.
- // Przeciąganie pozwala jednak zaznaczyć także istniejące piksele.
-
- multiSelection.clear();
- pointerStart=p;
- selection={x:p.x,y:p.y,w:1,h:1};
-
- const existing=getPixel(p.x,p.y);
- if(existing)showPixelInfo(existing);
-
- draw();
-
-});
-
-canvas.addEventListener("pointermove",e=>{
-
- if(!lastPointer)return;
-
- if(moving){
-
-  offsetX+=e.clientX-lastPointer.x;
-  offsetY+=e.clientY-lastPointer.y;
-
-  lastPointer={x:e.clientX,y:e.clientY};
-
-  draw();
-  scheduleLoad();
-  return;
-
- }
-
- if(pointerStart){
-
-  const p=screenToWorld(e.clientX,e.clientY);
-
-  if(validPoint(p)){
-   selection=makeSelection(pointerStart.x,pointerStart.y,p.x,p.y);
-   draw();
-  }
-
- }
-
-});
-
-function finishPointer(){
- moving=false;
- pointerStart=null;
- lastPointer=null;
-}
-
-canvas.addEventListener("pointerup",finishPointer);
-canvas.addEventListener("pointercancel",finishPointer);
-
-window.addEventListener("keydown",e=>{
-
- if(e.code==="Space"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){
-  spaceDown=true;
-  e.preventDefault();
- }
-
-});
-
-window.addEventListener("keyup",e=>{
- if(e.code==="Space")spaceDown=false;
-});
-
-canvas.addEventListener("wheel",e=>{
-
- e.preventDefault();
-
- const before=screenToWorld(e.clientX,e.clientY);
- const f=e.deltaY<0?1.15:1/1.15;
-
- zoom=Math.max(.15,Math.min(40,zoom*f));
-
- const r=canvas.getBoundingClientRect();
-
- offsetX=e.clientX-r.left-before.x*zoom;
- offsetY=e.clientY-r.top-before.y*zoom;
-
- draw();
- scheduleLoad();
-
-},{passive:false});
-
-function changeZoom(f){
-
- const cx=canvasWidth/2;
- const cy=canvasHeight/2;
-
- const wx=(cx-offsetX)/zoom;
- const wy=(cy-offsetY)/zoom;
-
- zoom=Math.max(.15,Math.min(40,zoom*f));
-
- offsetX=cx-wx*zoom;
- offsetY=cy-wy*zoom;
-
- draw();
- scheduleLoad();
-
-}
-
-document.getElementById("zoomIn").onclick=()=>changeZoom(1.25);
-document.getElementById("zoomOut").onclick=()=>changeZoom(.8);
-
-document.getElementById("resetView").onclick=()=>{
-
- zoom=5;
-
- offsetX=canvasWidth/2-WORLD*zoom/2;
- offsetY=canvasHeight/2-WORLD*zoom/2;
-
- draw();
- scheduleLoad();
-
-};
-
-document.getElementById("clearSelection").onclick=()=>{
- selection=null;
- multiSelection.clear();
- draw();
-};
-
-
-/* NOWE FUNKCJE: NAWIGACJA, PALETA, STATYSTYKI */
-function updateBoardStats(){
- const visible=document.getElementById("visiblePixelCount");
- const selected=document.getElementById("selectedPixelCount");
- if(visible)visible.textContent=pixels.size.toLocaleString("pl-PL");
- if(selected){
-  const count=multiSelection.size||(
-   selection ? selection.w*selection.h : 0
-  );
-  selected.textContent=count.toLocaleString("pl-PL");
- }
-}
-document.querySelectorAll(".color-swatch").forEach(btn=>{
- btn.addEventListener("click",()=>{
-  document.getElementById("paintColor").value=btn.dataset.color;
-  showTabs("paintTab");
- });
-});
-document.getElementById("randomColor").addEventListener("click",()=>{
- const color="#"+Math.floor(Math.random()*16777215).toString(16).padStart(6,"0");
- document.getElementById("paintColor").value=color;
-});
-document.getElementById("toggleGrid").addEventListener("click",()=>{
- showGrid=!showGrid;
- const btn=document.getElementById("toggleGrid");
- btn.textContent="Siatka: "+(showGrid?"WŁ.":"WYŁ.");
- btn.setAttribute("aria-pressed",String(showGrid));
- draw();
-});
-document.getElementById("gotoCoords").addEventListener("click",()=>{
- const x=Number(document.getElementById("gotoX").value);
- const y=Number(document.getElementById("gotoY").value);
- if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=WORLD||y>=WORLD){
-  message("paintStatus","Podaj prawidłowe współrzędne od 0 do 1999.",true);
-  showTabs("boardTab");
-  return;
- }
- zoom=Math.max(zoom,8);
- offsetX=canvasWidth/2-(x+.5)*zoom;
- offsetY=canvasHeight/2-(y+.5)*zoom;
- selection={x,y,w:1,h:1};
- multiSelection.clear();
- showTabs("boardTab");
- draw();
- scheduleLoad();
-});
-canvas.addEventListener("pointermove",e=>{
- const p=screenToWorld(e.clientX,e.clientY);
- const el=document.getElementById("cursorCoords");
- if(el)el.textContent=validPoint(p)?p.x+", "+p.y:"poza planszą";
-});
-window.addEventListener("keydown",e=>{
- if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName))return;
- if(e.key.toLowerCase()==="g")document.getElementById("toggleGrid").click();
- if(e.key==="+"||e.key==="=")changeZoom(1.2);
- if(e.key==="-")changeZoom(.8);
- if(e.key==="0")document.getElementById("resetView").click();
-});
-
-/* LOAD PIXELS */
-
-async function loadVisible(){
-
- if(!configReady||loadingVisible)return;
-
- loadingVisible=true;
-
- const left=Math.max(0,Math.floor(-offsetX/zoom)-2);
- const top=Math.max(0,Math.floor(-offsetY/zoom)-2);
-
- const right=Math.min(
-  WORLD-1,
-  Math.ceil((canvasWidth-offsetX)/zoom)+2
- );
-
- const bottom=Math.min(
-  WORLD-1,
-  Math.ceil((canvasHeight-offsetY)/zoom)+2
- );
-
- if(left>right||top>bottom){
-  loadingVisible=false;
-  return;
- }
-
+async function loadVisibleDrawings(){
+ if(fetching)return;fetching=true;
  try{
-
-  let from=0;
-  const freshPixels=new Map();
-
-  while(true){
-
-   const {data,error}=await db.from("pixels")
-    .select("x,y,color,email,nickname,user_id,edited_at")
-    .gte("x",left).lte("x",right)
-    .gte("y",top).lte("y",bottom)
-    .order("x")
-    .order("y")
-    .range(from,from+PAGE_SIZE-1);
-
-   if(error)throw error;
-
-   (data||[]).forEach(p=>{
-    freshPixels.set(keyOf(p.x,p.y),p);
-   });
-
-   if(!data||data.length<PAGE_SIZE)break;
-
-   from+=PAGE_SIZE;
-
-  }
-
-  // Usuwamy stare piksele z aktualnie pobieranego obszaru.
-
-  for(const [key,p] of pixels){
-
-   if(
-    p.x>=left&&p.x<=right&&
-    p.y>=top&&p.y<=bottom&&
-    !freshPixels.has(key)
-   ){
-
-    pixels.delete(key);
-
-   }
-
-  }
-
-  // Wstawiamy aktualne dane.
-
-  for(const [key,p] of freshPixels){
-   pixels.set(key,p);
-  }
-
-  draw();
-
- }catch(error){
-
-  console.error("Błąd odświeżania planszy:",error);
-
- }finally{
-
-  loadingVisible=false;
-
- }
-
-}
-
-function scheduleLoad(){
- clearTimeout(loadTimer);
- loadTimer=setTimeout(loadVisible,250);
-}
-
-/* PAINT / EDIT / DELETE */
-
-async function rpcItems(fn,items,statusId){
-
- if(!canPaint()){
-  message(statusId,"Zaloguj się i potwierdź e-mail.",true);
-  return;
- }
-
- if(!items.length){
-  message(statusId,"Nie zaznaczono żadnych pikseli.",true);
-  return;
- }
-
- if(items.length>MAX_MULTI){
-  message(statusId,"Jedna operacja może obejmować maksymalnie 2500 pikseli.",true);
-  return;
- }
-
- message(statusId,"Zapisywanie zmian...");
-
- const {data,error}=await db.rpc(fn,{
-  p_pixels:items
- });
-
- if(error){
-  message(statusId,error.message,true);
-  return;
- }
-
- message(statusId,`Operacja zakończona. Zmieniono/dodano/usunięto: ${data}.`);
-
- await loadVisible();
-
-}
-
-document.getElementById("paintBtn").onclick=async()=>{
-
- if(!selection){
-  message("paintStatus","Zaznacz prostokąt na planszy.",true);
-  return;
- }
-
- const color=document.getElementById("paintColor").value;
- const items=[];
-
- for(let y=selection.y;y<selection.y+selection.h;y++){
-
-  for(let x=selection.x;x<selection.x+selection.w;x++){
-
-   if(!getPixel(x,y)){
-    items.push({x,y,color});
-   }
-
-  }
-
- }
-
- await rpcItems("paint_pixels",items,"paintStatus");
-
-};
-
-function selectedExistingItems(){
-
- const out=[];
- const color=document.getElementById("paintColor").value;
-
- for(const k of multiSelection){
-
-  const [x,y]=k.split(",").map(Number);
-
-  if(getPixel(x,y)){
-   out.push({x,y,color});
-  }
-
- }
-
- if(!multiSelection.size&&selection){
-
-  for(let y=selection.y;y<selection.y+selection.h;y++){
-
-   for(let x=selection.x;x<selection.x+selection.w;x++){
-
-    if(getPixel(x,y)){
-     out.push({x,y,color});
-    }
-
-   }
-
-  }
-
- }
-
- return out;
-
-}
-
-document.getElementById("editBtn").onclick=async()=>{
-
- const items=selectedExistingItems();
-
- if(!items.length){
-  message("paintStatus","Zaznacz istniejące piksele.",true);
-  return;
- }
-
- await rpcItems("edit_pixels",items,"paintStatus");
-
-};
-
-document.getElementById("deleteBtn").onclick=async()=>{
-
- const items=selectedExistingItems().map(p=>({x:p.x,y:p.y}));
-
- if(!items.length){
-  message("paintStatus","Zaznacz istniejące piksele.",true);
-  return;
- }
-
- if(!confirm("Czy na pewno usunąć zaznaczone piksele?"))return;
-
- await rpcItems("delete_pixels",items,"paintStatus");
-
- multiSelection.clear();
- selection=null;
- draw();
-
-};
-
-/* SUPABASE REALTIME */
-
-let realtimeChannel=null;
-
-function connectRealtime(){
-
- if(!configReady)return;
-
- if(realtimeChannel){
-  db.removeChannel(realtimeChannel);
- }
-
- realtimeChannel=db.channel("pixel-world-live")
- .on("postgres_changes",{
-  event:"*",
-  schema:"public",
-  table:"pixels"
- },payload=>{
-
-  const p=payload.new||payload.old;
-
-  if(!p)return;
-
-  const k=keyOf(p.x,p.y);
-
-  if(payload.eventType==="DELETE"){
-   pixels.delete(k);
-  }else{
-   pixels.set(k,p);
-  }
-
-  draw();
-
- })
- .subscribe(status=>{
-
-  console.log("Supabase Realtime:",status);
-
- });
-
-}
-
-connectRealtime();
-
-/* IMAGE IMPORT */
-
-document.getElementById("importBtn").onclick=async()=>{
-
- if(!canPaint())return;
-
- const file=document.getElementById("imageInput").files[0];
-
- if(!file){
-  message("pngStatus","Najpierw wybierz obraz.",true);
-  return;
- }
-
- if(!/^image\/(png|jpeg|webp)$/.test(file.type)){
-  message("pngStatus","Dozwolone formaty: PNG, JPG i WebP.",true);
-  return;
- }
-
- const img=new Image();
- const url=URL.createObjectURL(file);
-
- img.onload=async()=>{
-
-  try{
-
-   const scale=Math.min(1,MAX_AREA/img.width,MAX_AREA/img.height);
-
-   const w=Math.max(1,Math.floor(img.width*scale));
-   const h=Math.max(1,Math.floor(img.height*scale));
-
-   const off=document.createElement("canvas");
-
-   off.width=w;
-   off.height=h;
-
-   const c=off.getContext("2d",{willReadFrequently:true});
-
-   c.imageSmoothingEnabled=false;
-   c.drawImage(img,0,0,w,h);
-
-   const data=c.getImageData(0,0,w,h).data;
-
-   let sx,sy;
-
-   if(selection){
-    sx=selection.x;
-    sy=selection.y;
-   }else{
-
-    const center=screenToWorld(
-     canvas.getBoundingClientRect().left+canvasWidth/2,
-     canvas.getBoundingClientRect().top+canvasHeight/2
-    );
-
-    sx=Math.max(0,Math.min(WORLD-w,center.x));
-    sy=Math.max(0,Math.min(WORLD-h,center.y));
-
-   }
-
-   if(sx+w>WORLD||sy+h>WORLD){
-    message("pngStatus","Obraz wychodzi poza granice planszy.",true);
-    return;
-   }
-
-   const items=[];
-
-   for(let y=0;y<h;y++){
-
-    for(let x=0;x<w;x++){
-
-     const i=(y*w+x)*4;
-     const a=data[i+3];
-
-     if(a<10)continue;
-
-     if(getPixel(sx+x,sy+y)){
-      message("pngStatus","Obraz nachodzi na zajęte pola.",true);
-      return;
-     }
-
-     const color="#"+[
-      data[i],
-      data[i+1],
-      data[i+2]
-     ].map(v=>v.toString(16).padStart(2,"0")).join("");
-
-     items.push({x:sx+x,y:sy+y,color});
-
-    }
-
-   }
-
-   await rpcItems("paint_pixels",items,"pngStatus");
-
-   selection={x:sx,y:sy,w,h};
-
-   draw();
-
-  }catch(err){
-
-   message("pngStatus","Błąd obrazu: "+err.message,true);
-
-  }finally{
-
-   URL.revokeObjectURL(url);
-
-  }
-
- };
-
- img.onerror=()=>{
-  URL.revokeObjectURL(url);
-  message("pngStatus","Nie udało się otworzyć obrazu.",true);
- };
-
- img.src=url;
-
-};
-
-/* ADMIN */
-
-async function loadAdminUsers(){
-
- if(!isAdmin())return;
-
- message("adminStatus","Pobieranie kont...");
-
- const {data,error}=await db.rpc("admin_list_users");
-
- if(error){
-  message("adminStatus",error.message,true);
-  return;
- }
-
- const body=document.getElementById("adminUsers");
-
- body.replaceChildren();
-
- (data||[]).forEach(row=>{
-
-  const tr=document.createElement("tr");
-
-  [
-   row.username,
-   row.is_admin?"Administrator":"Użytkownik",
-   row.created_at?new Date(row.created_at).toLocaleDateString("pl-PL"):"—"
-  ].forEach(v=>{
-
-   const td=document.createElement("td");
-   td.textContent=v??"";
-   tr.appendChild(td);
-
-  });
-
-  const td=document.createElement("td");
-  const btn=document.createElement("button");
-
-  btn.className=row.is_admin?"danger":"success";
-  btn.textContent=row.is_admin?"Odbierz rolę":"Nadaj rolę";
-  btn.disabled=row.id===user.id;
-
-  btn.onclick=()=>changeRole(row.username,!row.is_admin);
-
-  td.appendChild(btn);
-  tr.appendChild(td);
-  body.appendChild(tr);
-
- });
-
- message("adminStatus",`Liczba kont: ${(data||[]).length}.`);
-
-}
-
-async function changeRole(username,grant){
-
- const {error}=await db.rpc("admin_set_role",{
-  p_username:username,
-  p_is_admin:grant
- });
-
- if(error){
-  message("adminStatus",error.message,true);
-  return;
- }
-
- message(
-  "adminStatus",
-  grant
-   ?`Nadano rolę administratora: ${username}.`
-   :`Odebrano rolę administratora: ${username}.`
- );
-
- await loadAdminUsers();
-
-}
-
-document.getElementById("grantAdmin").onclick=async()=>{
-
- const name=document.getElementById("adminUsername").value.trim();
-
- if(!name){
-  message("adminStatus","Wpisz nick konta.",true);
-  return;
- }
-
- await changeRole(name,true);
-
- document.getElementById("adminUsername").value="";
-
-};
-
-document.getElementById("refreshAdmins").onclick=loadAdminUsers;
-
-/* PNG EXPORT */
-
-async function fetchPixelsInArea(x1,y1,x2,y2){
-
- const all=[];
- let from=0;
-
- while(true){
-
-  const {data,error}=await db.from("pixels")
-   .select("x,y,color")
-   .gte("x",x1).lte("x",x2)
-   .gte("y",y1).lte("y",y2)
-   .range(from,from+PAGE_SIZE-1);
-
+  const b=map.getBounds(),south=Math.max(-85.0511,b.getSouth()),north=Math.min(85.0511,b.getNorth()),west=Math.max(-180,b.getWest()),east=Math.min(180,b.getEast());
+  let q=db.from("map_drawings").select("id,lat,lon,color,brush_size,user_id,nickname,created_at").gte("lat",south).lte("lat",north);
+  if(west<=east)q=q.gte("lon",west).lte("lon",east);
+  const {data,error}=await q.order("created_at",{ascending:false}).limit(3000);
   if(error)throw error;
-
-  all.push(...(data||[]));
-
-  if(!data||data.length<PAGE_SIZE)break;
-
-  from+=PAGE_SIZE;
-
- }
-
- return all;
-
+  for(const d of data||[])markerFor(d);
+ }catch(e){console.error(e);msg("drawStatus","Nie udało się pobrać rysunków: "+e.message,true)}
+ finally{fetching=false}
 }
-
-function downloadCanvas(c,name){
-
- c.toBlob(blob=>{
-
-  if(!blob)return;
-
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-
-  a.href=url;
-  a.download=name;
-  a.click();
-
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-
- },"image/png");
-
+function setDrawingMode(on){
+ drawingMode=!!on&&canPaint();el("drawToggle").textContent=drawingMode?"✋ Zakończ rysowanie":"✏️ Włącz rysowanie";
+ el("drawToggle").classList.toggle("success",drawingMode);
+ if(drawingMode){map.dragging.disable();map.getContainer().style.cursor="crosshair";msg("drawStatus","TRYB RYSOWANIA WŁĄCZONY — przeciągaj po mapie palcem lub myszką.")}
+ else{map.dragging.enable();map.getContainer().style.cursor="";if(canPaint())msg("drawStatus","Tryb rysowania wyłączony. Możesz przesuwać i przybliżać mapę.")}
 }
-
-document.getElementById("exportSelection").onclick=async()=>{
-
- if(!selection){
-  message("pngStatus","Zaznacz obszar na planszy.",true);
-  return;
- }
-
- try{
-
-  message("pngStatus","Przygotowywanie PNG...");
-
-  const {x,y,w,h}=selection;
-
-  const data=await fetchPixelsInArea(
-   x,y,x+w-1,y+h-1
-  );
-
-  const out=document.createElement("canvas");
-
-  out.width=w;
-  out.height=h;
-
-  const c=out.getContext("2d");
-
-  c.fillStyle="#fff";
-  c.fillRect(0,0,w,h);
-
-  data.forEach(p=>{
-   c.fillStyle=p.color;
-   c.fillRect(p.x-x,p.y-y,1,1);
-  });
-
-  downloadCanvas(out,"pixel-world-zaznaczenie.png");
-
-  message("pngStatus","Wyeksportowano zaznaczenie.");
-
- }catch(e){
-
-  message("pngStatus",e.message,true);
-
- }
-
+el("drawToggle").onclick=()=>{if(!canPaint()){msg("drawStatus","Zaloguj się i potwierdź e-mail, aby rysować.",true);return}setDrawingMode(!drawingMode)};
+el("brushSize").addEventListener("input",()=>el("brushLabel").textContent=el("brushSize").value+" m");
+function addStrokePoint(latlng){
+ const size=Number(el("brushSize").value),minDistance=Math.max(2,size*.65);
+ if(lastPoint&&map.distance(lastPoint,latlng)<minDistance)return;
+ if(currentStroke.length>=1000)return;
+ const point={lat:latlng.lat,lon:latlng.lng,color:el("brushColor").value,brush_size:size,user_id:user.id};
+ currentStroke.push(point);lastPoint=latlng;
+ const preview=L.circle([point.lat,point.lon],{radius:size,color:point.color,fillColor:point.color,fillOpacity:.92,weight:1,dashArray:"3 3"}).addTo(drawingGroup);
+ drawingLayers.set("preview-"+currentStroke.length,preview);
+}
+async function finishStroke(){
+ if(!isDrawing)return;isDrawing=false;
+ for(const [id,layer] of drawingLayers){if(String(id).startsWith("preview-")){drawingGroup.removeLayer(layer);drawingLayers.delete(id)}}
+ const stroke=currentStroke;currentStroke=[];lastPoint=null;
+ if(!stroke.length)return;
+ msg("drawStatus","Zapisywanie "+stroke.length+" punktów…");
+ const {data,error}=await db.from("map_drawings").insert(stroke).select("id,lat,lon,color,brush_size,user_id,nickname,created_at");
+ if(error){msg("drawStatus","Nie zapisano rysunku: "+error.message,true);return}
+ myLastStrokeIds=(data||[]).map(d=>d.id);(data||[]).forEach(markerFor);
+ msg("drawStatus","Zapisano ślad! Liczba punktów: "+(data||[]).length+". Inni gracze zobaczą go na mapie.");
+}
+map.on("mousedown",e=>{if(!drawingMode||!canPaint())return;isDrawing=true;didDrag=false;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng)});
+map.on("mousemove",e=>{if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
+map.on("mouseup",finishStroke);
+map.on("click",e=>{if(!drawingMode||!canPaint())return;if(didDrag){didDrag=false;return}if(!isDrawing){currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()}});
+window.addEventListener("mouseup",finishStroke);
+map.on("moveend",()=>{updateMapStats();loadVisibleDrawings()});map.on("zoomend",updateMapStats);
+el("undoStroke").onclick=async()=>{
+ if(!user||!myLastStrokeIds.length){msg("drawStatus","Nie masz ostatniego zapisanego śladu do cofnięcia.",true);return}
+ const ids=[...myLastStrokeIds];const {error}=await db.from("map_drawings").delete().in("id",ids).eq("user_id",user.id);
+ if(error){msg("drawStatus",error.message,true);return}
+ ids.forEach(id=>{const layer=drawingLayers.get(id);if(layer)drawingGroup.removeLayer(layer);drawingLayers.delete(id)});
+ myLastStrokeIds=[];updateMapStats();msg("drawStatus","Ostatni ślad został cofnięty.");
 };
+el("refreshMap").onclick=()=>loadVisibleDrawings();el("worldView").onclick=()=>map.setView([20,0],3);
+el("locateMe").onclick=()=>{if(!navigator.geolocation){msg("drawStatus","Ta przeglądarka nie obsługuje lokalizacji.",true);return}navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],16),e=>msg("drawStatus","Nie udało się pobrać lokalizacji: "+e.message,true),{enableHighAccuracy:true,timeout:10000})};
 
-document.getElementById("exportWorld").onclick=async()=>{
-
+/* Wyszukiwanie miast i adresów przez Photon / OpenStreetMap */
+async function searchPlace(){
+ const query=el("placeSearch").value.trim();if(!query)return;
+ el("searchResults").classList.remove("hidden");el("searchResults").replaceChildren();
+ const loading=document.createElement("div");loading.className="search-result";loading.textContent="Szukam miejsca…";el("searchResults").append(loading);
  try{
-
-  message("pngStatus","Pobieranie całego świata...");
-
-  const data=await fetchPixelsInArea(
-   0,0,WORLD-1,WORLD-1
-  );
-
-  const out=document.createElement("canvas");
-
-  out.width=WORLD;
-  out.height=WORLD;
-
-  const c=out.getContext("2d");
-
-  c.fillStyle="#fff";
-  c.fillRect(0,0,WORLD,WORLD);
-
-  data.forEach(p=>{
-   c.fillStyle=p.color;
-   c.fillRect(p.x,p.y,1,1);
+  const response=await fetch("https://photon.komoot.io/api/?limit=6&lang=pl&q="+encodeURIComponent(query));
+  if(!response.ok)throw new Error("Serwis wyszukiwania jest chwilowo niedostępny.");
+  const json=await response.json(),features=json.features||[];el("searchResults").replaceChildren();
+  if(!features.length){const none=document.createElement("div");none.className="search-result";none.textContent="Nie znaleziono miejsca.";el("searchResults").append(none);return}
+  features.forEach(feature=>{
+   const p=feature.properties||{},coords=feature.geometry.coordinates;
+   const label=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", ");
+   const btn=document.createElement("button");btn.className="search-result";btn.textContent=label||"Wybrane miejsce";
+   btn.onclick=()=>{map.setView([coords[1],coords[0]],Math.max(map.getZoom(),p.type==="country"?6:p.type==="city"?13:16));el("placeSearch").value=label;el("searchResults").classList.add("hidden")};
+   el("searchResults").append(btn);
   });
-
-  downloadCanvas(out,"pixel-world-caly-swiat.png");
-
-  message("pngStatus",`Wyeksportowano ${data.length} pikseli.`);
-
- }catch(e){
-
-  message("pngStatus",e.message,true);
-
- }
-
-};
-
-/* AUTOMATYCZNE ODŚWIEŻANIE */
-
-function startAutoRefresh(){
-
- if(boardRefreshTimer){
-  clearInterval(boardRefreshTimer);
- }
-
- boardRefreshTimer=setInterval(()=>{
-
-  if(document.hidden)return;
-
-  loadVisible();
-
- },10000);
-
-
- if(accountRefreshTimer){
-  clearInterval(accountRefreshTimer);
- }
-
- accountRefreshTimer=setInterval(async()=>{
-
-  if(document.hidden)return;
-
-  try{
-
-   if(user){
-
-    const {data,error}=await db.auth.getUser();
-
-    if(!error&&data.user){
-
-     user=data.user;
-
-     await refreshProfile();
-
-    }
-
-   }
-
-   if(
-    isAdmin()&&
-    !document.getElementById("adminTab").classList.contains("hidden")
-   ){
-
-    await loadAdminUsers();
-
-   }
-
-  }catch(error){
-
-   console.error("Błąd odświeżania informacji:",error);
-
-  }
-
- },30000);
-
+ }catch(e){el("searchResults").replaceChildren();const err=document.createElement("div");err.className="search-result";err.textContent=e.message;el("searchResults").append(err)}
 }
+el("searchButton").onclick=searchPlace;el("placeSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlace()});
+document.addEventListener("click",e=>{if(!el("searchBox").contains(e.target))el("searchResults").classList.add("hidden")});
 
+/* Realtime: rysunki innych graczy pojawiają się bez odświeżania */
+mapChannel=db.channel("world-map-drawings").on("postgres_changes",{event:"INSERT",schema:"public",table:"map_drawings"},p=>markerFor(p.new)).on("postgres_changes",{event:"DELETE",schema:"public",table:"map_drawings"},p=>{const layer=drawingLayers.get(p.old.id);if(layer)drawingGroup.removeLayer(layer);drawingLayers.delete(p.old.id);updateMapStats()}).subscribe(s=>console.log("Map realtime:",s));
 
-// Po powrocie na stronę odświeżamy dane.
-
-document.addEventListener("visibilitychange",()=>{
-
- if(!document.hidden){
-
-  loadVisible();
-
-  if(user){
-   refreshProfile();
-  }
-
-  if(
-   isAdmin()&&
-   !document.getElementById("adminTab").classList.contains("hidden")
-  ){
-
-   loadAdminUsers();
-
-  }
-
- }
-
-});
-
-/* START */
-
-window.addEventListener("resize",resizeCanvas);
-
-resizeCanvas();
-
-if(configReady){
-
- loadVisible();
- initAuth();
- startAutoRefresh();
-
-}else{
-
- updateAuthUI();
-
- setAuthMessage(
-  "Uzupełnij SUPABASE_URL, SUPABASE_KEY i TURNSTILE_SITE_KEY w sekcji CONFIG.",
-  true
- );
-
+/* Panel administratora — istniejące RPC */
+async function loadAdminUsers(){
+ if(!isAdmin())return;msg("adminStatus","Pobieranie kont…");
+ const {data,error}=await db.rpc("admin_list_users");if(error){msg("adminStatus",error.message,true);return}
+ el("adminUsers").replaceChildren();
+ (data||[]).forEach(row=>{
+  const tr=document.createElement("tr");
+  [row.username,row.is_admin?"Administrator":"Użytkownik",row.created_at?new Date(row.created_at).toLocaleDateString("pl-PL"):"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v??"";tr.append(td)});
+  const td=document.createElement("td"),btn=document.createElement("button");btn.className=row.is_admin?"danger":"success";btn.textContent=row.is_admin?"Odbierz rolę":"Nadaj rolę";btn.disabled=row.id===user.id;btn.onclick=()=>changeRole(row.username,!row.is_admin);td.append(btn);tr.append(td);el("adminUsers").append(tr);
+ });msg("adminStatus","Liczba kont: "+(data||[]).length+".");
 }
-
+async function changeRole(username,grant){const {error}=await db.rpc("admin_set_role",{p_username:username,p_is_admin:grant});if(error){msg("adminStatus",error.message,true);return}msg("adminStatus",grant?"Nadano administratora: "+username:"Odebrano administratora: "+username);loadAdminUsers()}
+el("grantAdmin").onclick=()=>{const n=el("adminUsername").value.trim();if(!n){msg("adminStatus","Wpisz nick.",true);return}changeRole(n,true);el("adminUsername").value=""};el("refreshAdmins").onclick=loadAdminUsers;
+el("adminPanel").addEventListener("click",e=>{if(e.target===el("adminPanel"))loadAdminUsers()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadVisibleDrawings();if(user)refreshProfile()}});
+map.whenReady(()=>{setTimeout(()=>map.invalidateSize(),150);loadVisibleDrawings()});
+initAuth();
 </script>
-</body>
-</html>
+</body></html>
