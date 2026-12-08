@@ -39,7 +39,7 @@ input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;m
 <main>
 <section class="panel" id="authPanel">
 <h2>👤 Twoje konto</h2>
-<div id="loggedIn" class="hidden"><div id="userStatus"></div><div class="account-actions"><button class="secondary gear-button" id="settingsToggle" title="Ustawienia konta" aria-label="Ustawienia konta">⚙️ Ustawienia</button><button class="secondary" id="logoutBtn">Wyloguj</button></div><div id="settingsPanel" class="settings-box hidden"><h3>⚙️ Ustawienia konta</h3><p class="muted">Zmień hasło lub usuń swoje konto.</p><form id="passwordForm" class="toolbar"><input id="newPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Nowe hasło (min. 6 znaków)" required><button type="submit">Zmień hasło</button></form><div id="settingsStatus" class="status">Ustawienia konta.</div><hr style="border-color:#ffffff20;margin:16px 0"><h3>🗑️ Usuń konto</h3><p class="muted">Usunięcie konta jest trwałe. Twoje rysunki również zostaną usunięte.</p><button class="danger" id="deleteAccountBtn">Usuń moje konto</button></div></div>
+<div id="loggedIn" class="hidden"><div id="userStatus"></div><div id="myProgress" class="settings-box hidden"></div><div class="account-actions"><button class="secondary gear-button" id="settingsToggle" title="Ustawienia konta" aria-label="Ustawienia konta">⚙️ Ustawienia</button><button class="secondary" id="logoutBtn">Wyloguj</button></div><div id="settingsPanel" class="settings-box hidden"><h3>⚙️ Ustawienia konta</h3><p class="muted">Zmień hasło lub usuń swoje konto.</p><form id="passwordForm" class="toolbar"><input id="newPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Nowe hasło (min. 6 znaków)" required><button type="submit">Zmień hasło</button></form><div id="settingsStatus" class="status">Ustawienia konta.</div><hr style="border-color:#ffffff20;margin:16px 0"><h3>🗑️ Usuń konto</h3><p class="muted">Usunięcie konta jest trwałe. Twoje rysunki również zostaną usunięte.</p><button class="danger" id="deleteAccountBtn">Usuń moje konto</button></div></div>
 <div id="authForms" class="auth-grid">
 <form id="registerForm"><h3>Utwórz konto</h3><input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required><input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required><input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required><div id="registerCaptcha" class="captcha-slot"></div><button type="submit">Zarejestruj się</button><small>Nick: litery, cyfry i znak _.</small></form>
 <form id="loginForm"><h3>Masz już konto?</h3><input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required><input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required><div id="loginCaptcha" class="captcha-slot"></div><button type="submit">Zaloguj się</button></form>
@@ -102,7 +102,7 @@ function updateAuthUI(){
  if(!canPaint()&&drawingMode)setDrawingMode(false);
  if(canPaint())msg("drawStatus","Gotowe! Włącz rysowanie, aby zostawiać kolorowe ślady na mapie.");
 }
-async function refreshProfile(){profile=null;if(user){const {data,error}=await db.from("profiles").select("username,is_admin").eq("id",user.id).maybeSingle();if(!error)profile=data;else console.error(error)}updateAuthUI()}
+async function refreshProfile(){profile=null;if(user){const {data,error}=await db.from("profiles").select("username,is_admin").eq("id",user.id).maybeSingle();if(!error)profile=data;else console.error(error)}updateAuthUI();loadMyProgress()}
 async function applySession(s){session=s;user=s?.user||null;await refreshProfile()}
 db.auth.onAuthStateChange((_event,s)=>{session=s;user=s?.user||null;setTimeout(refreshProfile,0)});
 async function initAuth(){const {data,error}=await db.auth.getSession();if(error)msg("authMessage",error.message,true);await applySession(data.session)}
@@ -141,17 +141,41 @@ el("deleteAccountBtn").onclick=async()=>{
  await db.auth.signOut();await applySession(null);el("settingsPanel").classList.add("hidden");
  msg("authMessage","Konto zostało usunięte.");
 };
+const achievementList=[
+ {xp:100,name:"Pierwsze kroki",icon:"🌱"},
+ {xp:500,name:"Artysta",icon:"🎨"},
+ {xp:1000,name:"Mistrz mapy",icon:"🗺️"},
+ {xp:5000,name:"Legenda PIXEL WORLD",icon:"👑"}
+];
+async function loadMyProgress(){
+ const box=el("myProgress");if(!box)return;
+ if(!user){box.classList.add("hidden");return}
+ box.classList.remove("hidden");box.textContent="Ładowanie poziomu…";
+ const {data,error}=await db.rpc("get_my_progress");
+ if(error){box.textContent="Nie udało się pobrać postępów: "+error.message;return}
+ const p=data?.[0];if(!p){box.textContent="Brak danych o postępach.";return}
+ const xp=Number(p.xp)||0,level=Math.floor(xp/100)+1,inside=xp%100,percent=inside;
+ box.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent="⭐ Poziom "+level+" · "+xp.toLocaleString("pl-PL")+" XP";box.append(heading);
+ const sub=document.createElement("p");sub.className="muted";sub.textContent=inside.toLocaleString("pl-PL")+" / 100 XP do poziomu "+(level+1);box.append(sub);
+ const track=document.createElement("div");track.style.cssText="height:12px;background:#0b1425;border-radius:20px;overflow:hidden;border:1px solid #ffffff20";
+ const fill=document.createElement("div");fill.style.cssText="height:100%;width:"+percent+"%;background:linear-gradient(90deg,#6688ff,#c18cff);border-radius:20px";track.append(fill);box.append(track);
+ const count=document.createElement("p");count.className="muted";count.textContent=Number(p.drawings||0).toLocaleString("pl-PL")+" punktów obecnie na mapie";box.append(count);
+ const badgeTitle=document.createElement("h3");badgeTitle.textContent="🏅 Odznaki";badgeTitle.style.marginTop="14px";box.append(badgeTitle);
+ const badges=document.createElement("div");badges.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+ achievementList.forEach(a=>{const b=document.createElement("span");b.className="stat";b.textContent=(xp>=a.xp?a.icon:"🔒")+" "+a.name+" · "+a.xp+" XP";b.style.opacity=xp>=a.xp?"1":".55";badges.append(b)});box.append(badges);
+}
 async function loadLeaderboard(){
  const box=el("leaderboardList");box.textContent="Ładowanie rankingu…";
  const {data,error}=await db.rpc("get_drawing_leaderboard");
  if(error){box.textContent="Nie udało się pobrać rankingu: "+error.message;return}
  box.replaceChildren();
  if(!data||!data.length){box.textContent="Brak wyników. Zaloguj się i narysuj coś na mapie!";return}
- data.forEach((row,index)=>{
+ data.forEach(row=>{
   const line=document.createElement("div");line.className="leader-row";
   const left=document.createElement("span");left.className="leader-rank";left.textContent=row.rank<=3?["🥇","🥈","🥉"][Number(row.rank)-1]:"#"+row.rank;
   const name=document.createElement("strong");name.textContent=row.username;
-  const score=document.createElement("span");score.textContent=Number(row.drawings).toLocaleString("pl-PL")+" punktów";
+  const score=document.createElement("span");score.textContent=Number(row.xp||0).toLocaleString("pl-PL")+" XP";
   line.append(left,name,score);box.append(line);
  });
 }
@@ -242,7 +266,7 @@ async function finishStroke(){
   saved=saved.concat(data||[]);
  }
  myLastStrokeIds=saved.map(d=>d.id);saved.forEach(markerFor);
- if(saved.length)msg("drawStatus","Zapisano "+saved.length+" punktów. Możesz rysować kolejne ślady lub użyć gumki.");
+ if(saved.length){msg("drawStatus","Zapisano "+saved.length+" punktów. Zdobywasz "+saved.length+" XP!");loadMyProgress();loadLeaderboard();}
 }
 map.on("mousedown",e=>{if(!drawingMode||!canPaint())return;isDrawing=true;didDrag=false;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng)});
 map.on("mousemove",e=>{if(eraserMode){eraseAt(e.latlng);return}if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
