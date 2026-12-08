@@ -57,6 +57,7 @@ input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;m
 <div id="map"></div>
 <div id="drawTools">
 <button id="drawToggle">✏️ Włącz rysowanie</button>
+<button id="eraseToggle" class="secondary">🧽 Gumka</button>
 <label for="brushColor">Kolor</label><input id="brushColor" type="color" value="#e63946">
 <label for="brushSize">Rozmiar pędzla</label><input id="brushSize" type="range" min="2" max="30" value="8"><span id="brushLabel" class="muted">8 m</span>
 <button class="secondary" id="undoStroke">Cofnij ostatni ślad</button>
@@ -78,7 +79,8 @@ const TURNSTILE_SITE_KEY="0x4AAAAAAGkNClgLVZbuCnwx";
 const SITE_URL="https://mieszkopro.github.io/pixel-world/";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,user=null,profile=null,registerToken="",loginToken="",registerWidgetId=null,loginWidgetId=null,captchaReady=false;
-let drawingMode=false,isDrawing=false,didDrag=false,lastPoint=null,currentStroke=[],myLastStrokeIds=[],ignoreClickUntil=0;
+let drawingMode=false,eraserMode=false,isDrawing=false,didDrag=false,lastPoint=null,currentStroke=[],myLastStrokeIds=[],ignoreClickUntil=0;
+const deletingDrawingIds=new Set();
 let drawingLayers=new Map(),mapChannel=null,fetching=false,refreshTimer=null;
 const el=id=>document.getElementById(id);
 const canPaint=()=>!!(user&&user.email_confirmed_at&&profile?.username);
@@ -121,9 +123,22 @@ const map=L.map("map",{center:[20,0],zoom:3,minZoom:2,maxZoom:19,worldCopyJump:f
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
 const drawingGroup=L.layerGroup().addTo(map);
 function updateMapStats(){el("drawingCount").textContent=drawingLayers.size.toLocaleString("pl-PL");el("zoomLevel").textContent=map.getZoom()}
+async function eraseAt(latlng){
+ for(const [id,layer] of drawingLayers){
+  if(typeof id!=="string"||id.startsWith("preview-")||deletingDrawingIds.has(id))continue;
+  const d=layer.drawingData;if(!d||!user||d.user_id!==user.id)continue;
+  if(map.distance(latlng,layer.getLatLng())>(layer.getRadius()+12))continue;
+  deletingDrawingIds.add(id);
+  const {error}=await db.from("map_drawings").delete().eq("id",id).eq("user_id",user.id);
+  deletingDrawingIds.delete(id);
+  if(error){msg("drawStatus","Nie udało się usunąć rysunku: "+error.message,true);continue}
+  drawingGroup.removeLayer(layer);drawingLayers.delete(id);updateMapStats();
+ }
+}
 function markerFor(d){
  if(drawingLayers.has(d.id))return;
  const layer=L.circle([d.lat,d.lon],{radius:d.brush_size||8,color:d.color,fillColor:d.color,fillOpacity:.92,weight:1}).addTo(drawingGroup);
+ layer.drawingData=d;
  drawingLayers.set(d.id,layer);
  layer.on("click",()=>{
   const box=document.createElement("div"),name=document.createElement("strong"),date=document.createElement("div");
@@ -147,17 +162,28 @@ async function loadVisibleDrawings(){
  finally{fetching=false}
 }
 function setDrawingMode(on){
- drawingMode=!!on&&canPaint();el("drawToggle").textContent=drawingMode?"✋ Zakończ rysowanie":"✏️ Włącz rysowanie";
- el("drawToggle").classList.toggle("success",drawingMode);
- if(drawingMode){map.dragging.disable();map.getContainer().style.cursor="crosshair";msg("drawStatus","TRYB RYSOWANIA WŁĄCZONY — przeciągaj po mapie palcem lub myszką.")}
- else{map.dragging.enable();map.getContainer().style.cursor="";if(canPaint())msg("drawStatus","Tryb rysowania wyłączony. Możesz przesuwać i przybliżać mapę.")}
+ drawingMode=!!on&&canPaint();if(drawingMode)eraserMode=false;
+ el("drawToggle").textContent=drawingMode?"✋ Zakończ rysowanie":"✏️ Włącz rysowanie";
+ el("drawToggle").classList.toggle("success",drawingMode);el("eraseToggle").classList.toggle("success",eraserMode);
+ map.dragging.disable();map.getContainer().style.cursor=drawingMode||eraserMode?"crosshair":"";
+ if(!drawingMode&&!eraserMode)map.dragging.enable();
+ if(canPaint())msg("drawStatus",drawingMode?"TRYB RYSOWANIA — przeciągaj palcem lub myszką. Możesz robić wiele śladów.":eraserMode?"GUMKA — przeciągaj po swoich rysunkach, aby je usuwać.":"Tryb edycji wyłączony.");
+}
+function setEraserMode(on){
+ eraserMode=!!on&&canPaint();if(eraserMode)drawingMode=false;
+ el("eraseToggle").classList.toggle("success",eraserMode);el("drawToggle").classList.toggle("success",drawingMode);
+ el("drawToggle").textContent="✏️ Włącz rysowanie";
+ map.dragging.disable();map.getContainer().style.cursor=eraserMode?"not-allowed":"";
+ if(!eraserMode&&!drawingMode)map.dragging.enable();
+ if(canPaint())msg("drawStatus",eraserMode?"GUMKA WŁĄCZONA — przeciągaj po swoich rysunkach, aby je usuwać.":"Gumka wyłączona.");
 }
 el("drawToggle").onclick=()=>{if(!canPaint()){msg("drawStatus","Zaloguj się i potwierdź e-mail, aby rysować.",true);return}setDrawingMode(!drawingMode)};
+el("eraseToggle").onclick=()=>{if(!canPaint()){msg("drawStatus","Zaloguj się i potwierdź e-mail, aby usuwać swoje rysunki.",true);return}setEraserMode(!eraserMode)};
 el("brushSize").addEventListener("input",()=>el("brushLabel").textContent=el("brushSize").value+" m");
 function addStrokePoint(latlng){
  const size=Number(el("brushSize").value),minDistance=Math.max(2,size*.65);
  if(lastPoint&&map.distance(lastPoint,latlng)<minDistance)return;
- if(currentStroke.length>=1000)return;
+
  const point={lat:latlng.lat,lon:latlng.lng,color:el("brushColor").value,brush_size:size,user_id:user.id};
  currentStroke.push(point);lastPoint=latlng;
  const preview=L.circle([point.lat,point.lon],{radius:size,color:point.color,fillColor:point.color,fillOpacity:.92,weight:1,dashArray:"3 3"}).addTo(drawingGroup);
@@ -169,30 +195,36 @@ async function finishStroke(){
  const stroke=currentStroke;currentStroke=[];lastPoint=null;
  if(!stroke.length)return;
  msg("drawStatus","Zapisywanie "+stroke.length+" punktów…");
- const {data,error}=await db.from("map_drawings").insert(stroke).select("id,lat,lon,color,brush_size,user_id,nickname,created_at");
- if(error){msg("drawStatus","Nie zapisano rysunku: "+error.message,true);return}
- myLastStrokeIds=(data||[]).map(d=>d.id);(data||[]).forEach(markerFor);
- msg("drawStatus","Zapisano ślad! Liczba punktów: "+(data||[]).length+". Inni gracze zobaczą go na mapie.");
+ let saved=[];
+ for(let i=0;i<stroke.length;i+=500){
+  const {data,error}=await db.from("map_drawings").insert(stroke.slice(i,i+500)).select("id,lat,lon,color,brush_size,user_id,nickname,created_at");
+  if(error){msg("drawStatus","Zapisano "+saved.length+" punktów, ale dalszy zapis się nie udał: "+error.message,true);break}
+  saved=saved.concat(data||[]);
+ }
+ myLastStrokeIds=saved.map(d=>d.id);saved.forEach(markerFor);
+ if(saved.length)msg("drawStatus","Zapisano "+saved.length+" punktów. Możesz rysować kolejne ślady lub użyć gumki.");
 }
 map.on("mousedown",e=>{if(!drawingMode||!canPaint())return;isDrawing=true;didDrag=false;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng)});
-map.on("mousemove",e=>{if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
+map.on("mousemove",e=>{if(eraserMode){eraseAt(e.latlng);return}if(!isDrawing)return;didDrag=true;addStrokePoint(e.latlng)});
 map.on("mouseup",finishStroke);
 const mapElement=map.getContainer();
 mapElement.addEventListener("touchstart",e=>{
- if(!drawingMode||!canPaint())return;
+ if((!drawingMode&&!eraserMode)||!canPaint())return;
  e.preventDefault();
  const t=e.touches[0],r=mapElement.getBoundingClientRect();
- isDrawing=true;currentStroke=[];lastPoint=null;
- addStrokePoint(map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top)));
+ const point=map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top));
+ if(eraserMode){eraseAt(point);return}
+ isDrawing=true;currentStroke=[];lastPoint=null;addStrokePoint(point);
 },{passive:false});
 mapElement.addEventListener("touchmove",e=>{
+ if(eraserMode){if(!canPaint())return;e.preventDefault();const t=e.touches[0],r=mapElement.getBoundingClientRect();eraseAt(map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top)));return}
  if(!isDrawing||!drawingMode)return;
  e.preventDefault();
  const t=e.touches[0],r=mapElement.getBoundingClientRect();
  addStrokePoint(map.containerPointToLatLng(L.point(t.clientX-r.left,t.clientY-r.top)));
 },{passive:false});
 mapElement.addEventListener("touchend",()=>{if(isDrawing)finishStroke()});
-map.on("click",e=>{if(Date.now()<ignoreClickUntil)return;if(!drawingMode||!canPaint())return;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()});
+map.on("click",e=>{if(Date.now()<ignoreClickUntil)return;if(eraserMode&&canPaint()){eraseAt(e.latlng);return}if(!drawingMode||!canPaint())return;currentStroke=[];lastPoint=null;addStrokePoint(e.latlng);finishStroke()});
 window.addEventListener("mouseup",finishStroke);
 map.on("moveend",()=>{updateMapStats();loadVisibleDrawings()});map.on("zoomend",updateMapStats);
 el("undoStroke").onclick=async()=>{
