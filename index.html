@@ -11,7 +11,7 @@
 body{margin:0;background:radial-gradient(ellipse at 10% 0%,#263d75 0,transparent 34%),radial-gradient(ellipse at 90% 12%,#35255f 0,transparent 29%),#080e1b;color:#f5f7ff;font-family:Inter,system-ui,Arial,sans-serif}
 header{text-align:center;padding:25px 14px 20px;background:linear-gradient(115deg,#111d38ee,#292958e8,#142641ee);border-bottom:1px solid var(--line);box-shadow:0 12px 40px #0005}
 header h1{margin:0;font-size:clamp(29px,6vw,46px);font-weight:950;letter-spacing:clamp(3px,1vw,8px);background:linear-gradient(90deg,#fff,#a9c1ff 50%,#d1aaff);background-clip:text;-webkit-background-clip:text;color:transparent}
-header p{margin:7px 0 0;color:#c3cee9;font-size:13px}
+header p{margin:7px 0 0;color:#c3cee9;font-size:13px}\n.account-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.gear-button{font-size:18px;padding:8px 12px}.settings-box{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#ffffff08}.settings-box input{width:100%;max-width:380px}.leader-row{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}.leader-row:last-child{border:0}.leader-rank{min-width:42px;font-weight:900;color:#c5d4ff}
 main{max-width:1450px;margin:auto;padding:17px}
 .panel{background:linear-gradient(145deg,#17223beF,#10192beF);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:16px;box-shadow:0 16px 48px #0003}
 h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:5px 0;color:#dce6ff}
@@ -39,7 +39,7 @@ input{padding:11px 12px;color:#fff;background:#0b1425;border:1px solid #3b4e70;m
 <main>
 <section class="panel" id="authPanel">
 <h2>👤 Twoje konto</h2>
-<div id="loggedIn" class="hidden"><div id="userStatus"></div><div class="toolbar"><button class="secondary" id="logoutBtn">Wyloguj</button></div></div>
+<div id="loggedIn" class="hidden"><div id="userStatus"></div><div class="account-actions"><button class="secondary gear-button" id="settingsToggle" title="Ustawienia konta" aria-label="Ustawienia konta">⚙️ Ustawienia</button><button class="secondary" id="logoutBtn">Wyloguj</button></div><div id="settingsPanel" class="settings-box hidden"><h3>⚙️ Ustawienia konta</h3><p class="muted">Zmień hasło lub usuń swoje konto.</p><form id="passwordForm" class="toolbar"><input id="newPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Nowe hasło (min. 6 znaków)" required><button type="submit">Zmień hasło</button></form><div id="settingsStatus" class="status">Ustawienia konta.</div><hr style="border-color:#ffffff20;margin:16px 0"><h3>🗑️ Usuń konto</h3><p class="muted">Usunięcie konta jest trwałe. Twoje rysunki również zostaną usunięte.</p><button class="danger" id="deleteAccountBtn">Usuń moje konto</button></div></div>
 <div id="authForms" class="auth-grid">
 <form id="registerForm"><h3>Utwórz konto</h3><input id="regUsername" placeholder="Nick (3–20 znaków)" minlength="3" maxlength="20" autocomplete="username" required><input id="regEmail" type="email" placeholder="Adres e-mail" autocomplete="email" required><input id="regPassword" type="password" placeholder="Hasło (min. 6 znaków)" minlength="6" autocomplete="new-password" required><div id="registerCaptcha" class="captcha-slot"></div><button type="submit">Zarejestruj się</button><small>Nick: litery, cyfry i znak _.</small></form>
 <form id="loginForm"><h3>Masz już konto?</h3><input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="username" required><input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password" required><div id="loginCaptcha" class="captcha-slot"></div><button type="submit">Zaloguj się</button></form>
@@ -117,6 +117,45 @@ el("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!login
  resetCaptcha("login");if(error){msg("authMessage",error.message,true);return}await applySession(data.session);msg("authMessage","Zalogowano pomyślnie.");e.target.reset();
 });
 el("logoutBtn").onclick=async()=>{const {error}=await db.auth.signOut();if(error){msg("authMessage",error.message,true);return}await applySession(null);msg("authMessage","Wylogowano.")};
+el("settingsToggle").onclick=()=>el("settingsPanel").classList.toggle("hidden");
+el("passwordForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!user){msg("settingsStatus","Zaloguj się ponownie.",true);return}
+ const password=el("newPassword").value;
+ if(password.length<6){msg("settingsStatus","Hasło musi mieć co najmniej 6 znaków.",true);return}
+ msg("settingsStatus","Zmieniam hasło…");
+ const {error}=await db.auth.updateUser({password});
+ if(error){msg("settingsStatus","Nie udało się zmienić hasła: "+error.message,true);return}
+ e.target.reset();msg("settingsStatus","Hasło zostało zmienione.");
+});
+el("deleteAccountBtn").onclick=async()=>{
+ if(!user)return;
+ const first=confirm("Czy na pewno chcesz trwale usunąć konto? Tej operacji nie można cofnąć.");
+ if(!first)return;
+ const second=prompt('Aby potwierdzić usunięcie, wpisz USUŃ');
+ if(second!=="USUŃ"){msg("settingsStatus","Anulowano usuwanie konta.");return}
+ el("deleteAccountBtn").disabled=true;msg("settingsStatus","Usuwanie konta…");
+ const {error}=await db.rpc("delete_my_account");
+ el("deleteAccountBtn").disabled=false;
+ if(error){msg("settingsStatus","Nie udało się usunąć konta: "+error.message,true);return}
+ await db.auth.signOut();await applySession(null);el("settingsPanel").classList.add("hidden");
+ msg("authMessage","Konto zostało usunięte.");
+};
+async function loadLeaderboard(){
+ const box=el("leaderboardList");box.textContent="Ładowanie rankingu…";
+ const {data,error}=await db.rpc("get_drawing_leaderboard");
+ if(error){box.textContent="Nie udało się pobrać rankingu: "+error.message;return}
+ box.replaceChildren();
+ if(!data||!data.length){box.textContent="Brak wyników. Zaloguj się i narysuj coś na mapie!";return}
+ data.forEach((row,index)=>{
+  const line=document.createElement("div");line.className="leader-row";
+  const left=document.createElement("span");left.className="leader-rank";left.textContent=row.rank<=3?["🥇","🥈","🥉"][Number(row.rank)-1]:"#"+row.rank;
+  const name=document.createElement("strong");name.textContent=row.username;
+  const score=document.createElement("span");score.textContent=Number(row.drawings).toLocaleString("pl-PL")+" punktów";
+  line.append(left,name,score);box.append(line);
+ });
+}
+el("refreshLeaderboard").onclick=loadLeaderboard;
+
 
 /* Mapa bazowa: prawdziwe dane OpenStreetMap */
 const map=L.map("map",{center:[20,0],zoom:3,minZoom:2,maxZoom:19,worldCopyJump:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1});
